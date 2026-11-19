@@ -20,9 +20,12 @@ import java.net.InetSocketAddress;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Pattern;
 
 @InjectComponent
 public final class AuthService {
+
+    private static final Pattern REGISTRATION_NAME = Pattern.compile("(?:[A-Za-z0-9_]|[\\p{IsHan}&&\\p{IsIdeographic}])+");
 
     private final JavaPlugin plugin;
     private final PluginLogger pluginLogger;
@@ -282,6 +285,9 @@ public final class AuthService {
         }
 
         String playerName = player.getName();
+        if (!REGISTRATION_NAME.matcher(playerName).matches()) {
+            return CompletableFuture.completedFuture(messageService.get(MessageKey.AUTH_REGISTER_NAME_INVALID));
+        }
         String playerAddress = address(player);
         boolean sessionEnabled = configManager.getSettings().session().isEnabled();
         return CompletableFuture.supplyAsync(() -> {

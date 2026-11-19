@@ -1,0 +1,135 @@
+package cn.mythicland.mythiclogin.service;
+
+import cn.mythicland.mythiclogin.config.key.MessageKey;
+import cn.mythicland.mythiclogin.config.model.PluginSettings;
+import cn.mythicland.mythiclogin.config.model.RestrictionSettings;
+import cn.mythicland.mythiclogin.domain.account.Account;
+import cn.mythicland.mythiclogin.domain.account.AccountRepository;
+import cn.mythicland.mythiclogin.domain.session.SessionSettings;
+import cn.mythicland.mythiclogin.manager.ConfigManager;
+import cn.mythicland.mythiclogin.manager.DataManager;
+import cn.mythicland.mythiclogin.model.AuthState;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitScheduler;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+class AuthServiceRegistrationNameTest {
+    private static final String PASSWORD = "test-password";
+
+    private final JavaPlugin plugin = mock(JavaPlugin.class);
+    private final MessageService messages = new MessageService();
+    private final PasswordService passwords = new PasswordService();
+    private final DataManager dataManager = mock(DataManager.class);
+    private final AuthSessionManager sessions = new AuthSessionManager();
+    private final ConfigManager configManager = mock(ConfigManager.class);
+    private final AuthService authService = new AuthService(
+            this.plugin,
+            null,
+            this.configManager,
+            this.dataManager,
+            this.messages,
+            this.passwords,
+            mock(DisplayService.class),
+            this.sessions,
+            mock(RestrictionService.class),
+            null,
+            mock(PremiumBridge.class)
+    );
+
+    @BeforeEach
+    void configureAuthentication() {
+        RestrictionSettings restrictions = mock(RestrictionSettings.class);
+        when(restrictions.getMinPasswordLength()).thenReturn(4);
+        when(restrictions.getMaxPasswordLength()).thenReturn(26);
+        PluginSettings settings = mock(PluginSettings.class);
+        when(settings.restrictions()).thenReturn(restrictions);
+        when(settings.session()).thenReturn(new SessionSettings(true, 5));
+        when(this.configManager.getSettings()).thenReturn(settings);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Alice_中文1", "測試", "𠮷〇", "0123456789"})
+    void allowedNameReachesAccountCreation(String name) {
+        AccountRepository repository = mock(AccountRepository.class);
+        when(this.dataManager.getAccountRepository()).thenReturn(repository);
+        this.runDatabaseTasksInline();
+
+        assertEquals(this.messages.get(MessageKey.AUTH_ALREADY_REGISTERED), this.register(name));
+        verify(repository).create(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Player.", "Player-Name", " Player", "Player\n", "いいさん", "Ａlice", "玩家１", "名🙂", "、", ""})
+    void invalidNameIsRejectedBeforeDatabaseAccess(String name) {
+        assertEquals(this.messages.get(MessageKey.AUTH_REGISTER_NAME_INVALID), this.register(name));
+        verifyNoInteractions(this.dataManager);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Legacy.", "いい", " 旧用户 ", "旧用户、", " Legacy"})
+    void existingAccountCanLogInWithNameDisallowedForNewRegistrations(String name) {
+        Player player = this.player(name);
+        when(player.isOnline()).thenReturn(true);
+        Account account = new Account(
+                name.toLowerCase(Locale.ROOT), name, this.passwords.hash(PASSWORD),
+                null, 1L, 1L, null, false, false
+        );
+        this.sessions.setPending(player, AuthState.PENDING_LOGIN, account, 60);
+        AccountRepository repository = mock(AccountRepository.class);
+        when(this.dataManager.getAccountRepository()).thenReturn(repository);
+        this.runDatabaseTasksInline();
+
+        BukkitScheduler scheduler = mock(BukkitScheduler.class);
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(1).run();
+            return null;
+        }).when(scheduler).runTask(eq(this.plugin), any(Runnable.class));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+
+            assertEquals(this.authService.loginSuccessMessage(account), this.authService.login(player, PASSWORD).join());
+            assertTrue(this.authService.isAuthenticated(player));
+        }
+    }
+
+    private String register(String name) {
+        Player player = this.player(name);
+        this.sessions.setPending(player, AuthState.UNREGISTERED, null, 60);
+        return this.authService.register(player, PASSWORD, PASSWORD).join();
+    }
+
+    private Player player(String name) {
+        Player player = mock(Player.class);
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(player.getName()).thenReturn(name);
+        return player;
+    }
+
+    private void runDatabaseTasksInline() {
+        ExecutorService executor = mock(ExecutorService.class);
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return null;
+        }).when(executor).execute(any(Runnable.class));
+        when(this.dataManager.getExecutorService()).thenReturn(executor);
+    }
+}
