@@ -26,7 +26,7 @@ public final class MythicLogin extends ManagedRuntimePlugin {
                 this,
                 "cn.mythicland.mythiclogin.runtime.BukkitMainLoader",
                 getDataFolder().toPath(),
-                Set.of("common", "bukkit", "bukkit-email", "bukkit-" + databaseMode),
+                Set.of("common", "bukkit", "bukkit-" + databaseMode),
                 getLogger()::info,
                 getLogger()::warning,
                 FrameworkRuntimeClassLoading.bukkit(
@@ -38,6 +38,9 @@ public final class MythicLogin extends ManagedRuntimePlugin {
                                 "org.sqlite.",
                                 "org.yaml.snakeyaml.",
                                 "com.resend.",
+                                "com.aliyun.",
+                                "com.aliyuncs.",
+                                "org.apache.commons.codec.",
                                 "okhttp3.",
                                 "okio.",
                                 "kotlin.",

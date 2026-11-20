@@ -1,5 +1,7 @@
 package cn.mythicland.mythiclogin.config;
 
+import cn.mythicland.framework.bukkit.config.NameModerationConfig;
+import cn.mythicland.framework.moderation.NameModeration;
 import cn.mythicland.framework.security.SignedPayload;
 import cn.mythicland.mythiclogin.common.premium.PremiumSettings;
 import cn.mythicland.mythiclogin.config.model.DisplaySettings;
@@ -19,6 +21,7 @@ import java.util.Locale;
 public final class MainConfig extends AbstractYamlConfiguration {
 
     private final Path dataDirectory;
+    private NameModeration nameModeration = NameModeration.DISABLED;
     private PluginSettings settings;
 
     public MainConfig(JavaPlugin plugin) {
@@ -37,7 +40,12 @@ public final class MainConfig extends AbstractYamlConfiguration {
             configuration().set("premium.shared-secret", SignedPayload.generateSecret());
             markChanged();
         }
+        this.nameModeration = NameModerationConfig.load(this.configuration(), this.plugin());
         settings = parse(configuration(), dataDirectory);
+    }
+
+    public NameModeration nameModeration() {
+        return this.nameModeration;
     }
 
     public PluginSettings getSettings() {

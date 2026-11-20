@@ -1,5 +1,6 @@
 package cn.mythicland.mythiclogin.manager;
 
+import cn.mythicland.framework.moderation.NameModeration;
 import cn.mythicland.mythiclogin.config.EmailConfig;
 import cn.mythicland.mythiclogin.config.MainConfig;
 import cn.mythicland.mythiclogin.config.model.EmailSettings;
@@ -19,6 +20,10 @@ public final class ConfigManager {
     public void reload() {
         mainConfig.reload();
         emailConfig.reload();
+    }
+
+    public NameModeration nameModeration() {
+        return this.mainConfig.nameModeration();
     }
 
     public PluginSettings getSettings() {

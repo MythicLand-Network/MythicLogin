@@ -28,6 +28,22 @@ public final class AdminCommands extends AbstractCommand {
         this.commandService.sendHelp(context.sender());
     }
 
+    @CommandRoute(
+            path = {"mythiclogin", "exempt"},
+            permission = "mythiclogin.exempt",
+            usages = "/mythiclogin exempt <add|remove|check> <ID>",
+            minArguments = 2,
+            maxArguments = 2,
+            arguments = @CommandArgument(
+                    index = 0,
+                    source = SuggestionSource.STATIC_VALUES,
+                    values = {"add", "remove", "check"}
+            )
+    )
+    private void exempt(CommandContext context) {
+        this.commandService.nameExemption(context.sender(), context.argument(0), context.argument(1));
+    }
+
     @CommandRoute(path = {"mythiclogin", "reload"}, permission = "mythiclogin.reload", usages = "/mythiclogin reload")
     private void reload(CommandContext context) {
         this.commandService.reload(context.sender());

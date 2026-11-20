@@ -1,6 +1,9 @@
 package cn.mythicland.mythiclogin.service;
 
 import cn.mythicland.framework.component.InjectComponent;
+import cn.mythicland.framework.moderation.NameModeration;
+import cn.mythicland.framework.moderation.NameModeration.Verdict;
+import cn.mythicland.framework.moderation.NameModerationLimit;
 import cn.mythicland.mythiclogin.common.premium.PremiumMessage;
 import cn.mythicland.mythiclogin.common.security.PasswordAttemptLimiter;
 import cn.mythicland.mythiclogin.domain.account.AccountRepository;
@@ -19,7 +22,12 @@ import org.bukkit.scheduler.BukkitTask;
 import java.net.InetSocketAddress;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 @InjectComponent
@@ -39,6 +47,8 @@ public final class AuthService {
     private final AccountNotificationService accountNotificationService;
     private final PremiumBridge premiumBridge;
     private final PasswordAttemptLimiter passwordAttempts = new PasswordAttemptLimiter();
+    private final NameModerationLimit<String> registrationLimit = new NameModerationLimit<>();
+    private final Set<AuthSessionManager.SessionContext> registrations = ConcurrentHashMap.newKeySet();
     private BukkitTask displayTask;
 
     public AuthService(
@@ -288,38 +298,80 @@ public final class AuthService {
         if (!REGISTRATION_NAME.matcher(playerName).matches()) {
             return CompletableFuture.completedFuture(messageService.get(MessageKey.AUTH_REGISTER_NAME_INVALID));
         }
-        String playerAddress = address(player);
-        boolean sessionEnabled = configManager.getSettings().session().isEnabled();
+        if (!this.registrations.add(context)) {
+            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_REGISTER_PENDING));
+        }
+
+        var attempt = new Registration(player, player.getUniqueId(), context, playerName, this.address(player));
+        NameModeration moderation = this.configManager.nameModeration();
+        AccountRepository repository = this.getAccountRepository();
+        var executor = this.dataManager.getExecutorService();
+        return CompletableFuture
+                .supplyAsync(() -> this.reviewRegistration(attempt, repository, moderation, password, executor), executor)
+                .thenCompose(Function.identity())
+                .exceptionally(error -> {
+                    this.pluginLogger.severe("Registration failed for " + playerName, error);
+                    return this.messageService.get(MessageKey.AUTH_REGISTER_FAILED);
+                })
+                .whenComplete((message, error) -> this.registrations.remove(context));
+    }
+
+    private CompletableFuture<String> reviewRegistration(
+            Registration attempt,
+            AccountRepository repository,
+            NameModeration moderation,
+            String password,
+            Executor executor
+    ) {
+        String name = attempt.name();
+        Optional<Account> existing = repository.findByPlayerNameIgnoreCase(name);
+        if (existing.isPresent()) {
+            String realName = existing.orElseThrow().getRealName();
+            if (!realName.equals(name)) return CompletableFuture.completedFuture(this.caseMismatchMessage(realName));
+            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_ALREADY_REGISTERED));
+        }
+
+        String source = attempt.moderationSource();
+        CompletableFuture<Verdict> review;
+        if (moderation == NameModeration.DISABLED || repository.hasNameExemption(name)) {
+            review = CompletableFuture.completedFuture(Verdict.ALLOW);
+        } else {
+            if (this.registrationLimit.isSuspended(source)) {
+                return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_NAME_REJECTED));
+            }
+            review = moderation.check(name);
+        }
+
+        return review.thenComposeAsync(verdict -> {
+            if (verdict == Verdict.ALLOW) return this.createReviewedAccount(attempt, repository, password);
+            if (verdict == Verdict.REJECT) this.registrationLimit.recordRejection(source);
+            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_NAME_REJECTED));
+        }, executor);
+    }
+
+    private CompletableFuture<String> createReviewedAccount(
+            Registration attempt,
+            AccountRepository repository,
+            String password
+    ) {
+        if (!this.authSessionManager.isCurrent(attempt.playerId(), attempt.session())) {
+            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_REGISTER_FAILED));
+        }
+        String passwordHash = this.passwordService.hash(password);
+        Account account = Account.registered(attempt.name(), passwordHash, attempt.address(), System.currentTimeMillis());
+        if (!this.authSessionManager.isCurrent(attempt.playerId(), attempt.session())) {
+            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_REGISTER_FAILED));
+        }
+        if (!repository.create(account)) {
+            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_ALREADY_REGISTERED));
+        }
         return CompletableFuture.supplyAsync(() -> {
-            Optional<String> caseMismatchRealName = findCaseMismatchRealName(playerName);
-            if (caseMismatchRealName.isPresent()) {
-                return RegisterResult.caseMismatch(caseMismatchRealName.get());
+            if (!attempt.player().isOnline() || !this.authSessionManager.isCurrent(attempt.playerId(), attempt.session())) {
+                return this.messageService.get(MessageKey.AUTH_REGISTER_FAILED);
             }
-            long now = System.currentTimeMillis();
-            Account account = new Account(
-                playerName.toLowerCase(Locale.ROOT),
-                playerName,
-                passwordService.hash(password),
-                playerAddress,
-                now,
-                now,
-                playerAddress,
-                sessionEnabled,
-                false
-            );
-            return getAccountRepository().create(account)
-                ? RegisterResult.success(account)
-                : RegisterResult.alreadyRegistered();
-        }, dataManager.getExecutorService()).thenApply(result -> {
-            if (result.caseMismatchRealName != null) {
-                return caseMismatchMessage(result.caseMismatchRealName);
-            }
-            if (result.account == null) {
-                return messageService.get(MessageKey.AUTH_ALREADY_REGISTERED);
-            }
-            Bukkit.getScheduler().runTask(plugin, () -> completeAuthentication(player, result.account, AuthState.UNREGISTERED));
-            return messageService.get(MessageKey.AUTH_REGISTER_SUCCESS);
-        });
+            this.completeAuthentication(attempt.player(), account, AuthState.UNREGISTERED);
+            return this.messageService.get(MessageKey.AUTH_REGISTER_SUCCESS);
+        }, task -> Bukkit.getScheduler().runTask(this.plugin, task));
     }
 
     public CompletableFuture<String> login(Player player, String password) {
@@ -476,6 +528,34 @@ public final class AuthService {
             return;
         }
         Bukkit.getScheduler().runTask(plugin, () -> sender.sendMessage(message));
+    }
+
+    public CompletableFuture<String> nameExemption(String action, String name) {
+        if (!REGISTRATION_NAME.matcher(name).matches()) {
+            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_REGISTER_NAME_INVALID));
+        }
+        AccountRepository repository = this.getAccountRepository();
+        return CompletableFuture.supplyAsync(() -> {
+            MessageKey result = switch (action) {
+                case "add" -> {
+                    if (repository.addNameExemption(name)) yield MessageKey.ADMIN_EXEMPT_ADDED;
+                    yield MessageKey.ADMIN_EXEMPT_PRESENT;
+                }
+                case "remove" -> {
+                    if (repository.removeNameExemption(name)) yield MessageKey.ADMIN_EXEMPT_REMOVED;
+                    yield MessageKey.ADMIN_EXEMPT_ABSENT;
+                }
+                case "check" -> {
+                    if (repository.hasNameExemption(name)) yield MessageKey.ADMIN_EXEMPT_PRESENT;
+                    yield MessageKey.ADMIN_EXEMPT_ABSENT;
+                }
+                default -> MessageKey.ADMIN_EXEMPT_USAGE;
+            };
+            return this.messageService.get(result, name);
+        }, this.dataManager.getExecutorService()).exceptionally(error -> {
+            this.pluginLogger.severe("Failed to manage name exemption for " + name, error);
+            return this.messageService.get(MessageKey.ADMIN_EXEMPT_FAILED);
+        });
     }
 
     public boolean isPasswordLengthValid(String password) {
@@ -652,28 +732,19 @@ public final class AuthService {
         return dataManager.getAccountRepository();
     }
 
-    private record PasswordUpdateResult(boolean updated, String passwordHash) {
+    private record Registration(
+            Player player,
+            UUID playerId,
+            AuthSessionManager.SessionContext session,
+            String name,
+            String address
+    ) {
+        private String moderationSource() {
+            if (this.address != null) return this.address;
+            return this.playerId.toString();
+        }
     }
 
-    private static final class RegisterResult {
-        private final Account account;
-        private final String caseMismatchRealName;
-
-        private RegisterResult(Account account, String caseMismatchRealName) {
-            this.account = account;
-            this.caseMismatchRealName = caseMismatchRealName;
-        }
-
-        private static RegisterResult success(Account account) {
-            return new RegisterResult(account, null);
-        }
-
-        private static RegisterResult alreadyRegistered() {
-            return new RegisterResult(null, null);
-        }
-
-        private static RegisterResult caseMismatch(String caseMismatchRealName) {
-            return new RegisterResult(null, caseMismatchRealName);
-        }
+    private record PasswordUpdateResult(boolean updated, String passwordHash) {
     }
 }

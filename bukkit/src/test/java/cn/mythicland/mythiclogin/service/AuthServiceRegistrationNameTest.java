@@ -1,5 +1,7 @@
 package cn.mythicland.mythiclogin.service;
 
+import cn.mythicland.framework.moderation.NameModeration;
+import cn.mythicland.framework.moderation.NameModeration.Verdict;
 import cn.mythicland.mythiclogin.config.key.MessageKey;
 import cn.mythicland.mythiclogin.config.model.PluginSettings;
 import cn.mythicland.mythiclogin.config.model.RestrictionSettings;
@@ -14,19 +16,26 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.net.InetSocketAddress;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -64,6 +73,7 @@ class AuthServiceRegistrationNameTest {
         when(settings.restrictions()).thenReturn(restrictions);
         when(settings.session()).thenReturn(new SessionSettings(true, 5));
         when(this.configManager.getSettings()).thenReturn(settings);
+        when(this.configManager.nameModeration()).thenReturn(NameModeration.DISABLED);
     }
 
     @ParameterizedTest
@@ -108,7 +118,103 @@ class AuthServiceRegistrationNameTest {
 
             assertEquals(this.authService.loginSuccessMessage(account), this.authService.login(player, PASSWORD).join());
             assertTrue(this.authService.isAuthenticated(player));
+            verify(this.configManager, never()).nameModeration();
         }
+    }
+
+    @Test
+    void registrationAwaitsReviewThenDatabaseCreationThenMainThreadAuthentication() {
+        var decision = new CompletableFuture<Verdict>();
+        NameModeration moderation = mock(NameModeration.class);
+        when(moderation.check("Tester")).thenReturn(decision);
+        when(this.configManager.nameModeration()).thenReturn(moderation);
+        AccountRepository repository = mock(AccountRepository.class);
+        when(repository.create(any())).thenReturn(true);
+        when(this.dataManager.getAccountRepository()).thenReturn(repository);
+        this.runDatabaseTasksInline();
+        Player player = this.player("Tester");
+        when(player.isOnline()).thenReturn(true);
+        this.sessions.setPending(player, AuthState.UNREGISTERED, null, 60);
+
+        var authenticate = new AtomicReference<Runnable>();
+        BukkitScheduler scheduler = mock(BukkitScheduler.class);
+        doAnswer(call -> {
+            authenticate.set(call.getArgument(1));
+            return null;
+        }).when(scheduler).runTask(eq(this.plugin), any(Runnable.class));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            var registration = this.authService.register(player, PASSWORD, PASSWORD);
+            assertFalse(registration.isDone());
+            assertEquals(
+                    this.messages.get(MessageKey.AUTH_REGISTER_PENDING),
+                    this.authService.register(player, PASSWORD, PASSWORD).join()
+            );
+            verify(moderation).check("Tester");
+            verify(repository, never()).create(any());
+            decision.complete(Verdict.ALLOW);
+            verify(repository).create(any());
+            assertFalse(registration.isDone());
+            assertFalse(this.authService.isAuthenticated(player));
+            authenticate.get().run();
+            assertEquals(this.messages.get(MessageKey.AUTH_REGISTER_SUCCESS), registration.join());
+            assertTrue(this.authService.isAuthenticated(player));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Verdict.class, names = {"REJECT", "REVIEW", "UNAVAILABLE"})
+    void failedReviewLeavesNoAccountAndAllowsRetry(Verdict verdict) {
+        when(this.configManager.nameModeration()).thenReturn(name -> CompletableFuture.completedFuture(verdict));
+        AccountRepository repository = mock(AccountRepository.class);
+        when(this.dataManager.getAccountRepository()).thenReturn(repository);
+        this.runDatabaseTasksInline();
+        Player player = this.player("Tester");
+        this.sessions.setPending(player, AuthState.UNREGISTERED, null, 60);
+        assertEquals("§c你不能使用这个ID, 请更换后重试。", this.authService.register(player, PASSWORD, PASSWORD).join());
+        verify(repository, never()).create(any());
+        assertFalse(this.authService.isAuthenticated(player));
+
+        when(repository.hasNameExemption("Tester")).thenReturn(true);
+        this.authService.register(player, PASSWORD, PASSWORD).join();
+        verify(repository).create(any());
+    }
+
+    @Test
+    void fourthRejectedIdSuspendsFurtherReviewsFromTheSameAddressAcrossSessions() {
+        NameModeration moderation = mock(NameModeration.class);
+        when(moderation.check(any())).thenReturn(CompletableFuture.completedFuture(Verdict.REJECT));
+        when(this.configManager.nameModeration()).thenReturn(moderation);
+        AccountRepository repository = mock(AccountRepository.class);
+        when(this.dataManager.getAccountRepository()).thenReturn(repository);
+        this.runDatabaseTasksInline();
+        for (int i = 0; i < 5; i++) {
+            Player player = this.player("Name" + i);
+            when(player.getAddress()).thenReturn(new InetSocketAddress("127.0.0.1", 10000 + i));
+            this.sessions.setPending(player, AuthState.UNREGISTERED, null, 60);
+            assertEquals(
+                    this.messages.get(MessageKey.AUTH_NAME_REJECTED),
+                    this.authService.register(player, PASSWORD, PASSWORD).join()
+            );
+        }
+        verify(moderation, never()).check("Name4");
+        verify(repository, never()).create(any());
+    }
+
+    @Test
+    void oldReviewCannotCreateAnAccountAfterReconnect() {
+        var decision = new CompletableFuture<Verdict>();
+        when(this.configManager.nameModeration()).thenReturn(name -> decision);
+        AccountRepository repository = mock(AccountRepository.class);
+        when(this.dataManager.getAccountRepository()).thenReturn(repository);
+        this.runDatabaseTasksInline();
+        Player player = this.player("Tester");
+        this.sessions.setPending(player, AuthState.UNREGISTERED, null, 60);
+        var registration = this.authService.register(player, PASSWORD, PASSWORD);
+        this.sessions.prepareJoin(player);
+        decision.complete(Verdict.ALLOW);
+        assertEquals(this.messages.get(MessageKey.AUTH_REGISTER_FAILED), registration.join());
+        verify(repository, never()).create(any());
     }
 
     private String register(String name) {

@@ -27,3 +27,8 @@ restrictions:
 premium:
   enabled: false
   shared-secret: ""
+
+name-moderation:
+  enabled: false
+  access-key-id: ""
+  access-key-secret: ""

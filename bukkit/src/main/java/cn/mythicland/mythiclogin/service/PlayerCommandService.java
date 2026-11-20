@@ -216,6 +216,10 @@ public final class PlayerCommandService {
             handlePassword(player, parts);
             return;
         }
+        if ("exempt".equals(subCommand) && parts.length == 4) {
+            this.nameExemption(player, parts[2], parts[3]);
+            return;
+        }
         if ("unregister".equals(subCommand)) {
             handleUnregister(player, parts);
             return;
@@ -285,6 +289,15 @@ public final class PlayerCommandService {
         unregister(player, parts[2]);
     }
 
+    public void nameExemption(CommandSender sender, String action, String name) {
+        if (!sender.hasPermission("mythiclogin.exempt")) {
+            sender.sendMessage(this.messageService.get(MessageKey.SYSTEM_NO_PERMISSION));
+            return;
+        }
+        var result = this.authService.nameExemption(action.toLowerCase(Locale.ROOT), name);
+        this.authService.sendMessageWhenComplete(sender, result);
+    }
+
     public void unregister(CommandSender sender, String playerName) {
         if (!sender.hasPermission("mythiclogin.unregister")) {
             sender.sendMessage(messageService.get(MessageKey.SYSTEM_NO_PERMISSION));
@@ -323,6 +336,9 @@ public final class PlayerCommandService {
         CommandHelpTheme.sendUsage(sender, "/mlg reload");
         CommandHelpTheme.sendUsage(sender, "/mlg password <玩家名> <新密码>");
         CommandHelpTheme.sendUsage(sender, "/mlg unregister <玩家名>");
+        if (sender.hasPermission("mythiclogin.exempt")) {
+            CommandHelpTheme.sendUsage(sender, "/mlg exempt <add|remove|check> <ID>");
+        }
     }
 
     private ParsedCommand parse(String message) {

@@ -6,9 +6,9 @@ apply from: rootProject.file('../MythicFramework/gradle/runtime-library-manifest
 
 configurations {
     commonRuntimeLibraries
+    bukkitRuntimeLibraries
     bukkitSqliteRuntimeLibraries
     bukkitPostgresqlRuntimeLibraries
-    bukkitEmailRuntimeLibraries
     velocityRuntimeLibraries
     velocitySqliteRuntimeLibraries
     velocityPostgresqlRuntimeLibraries
@@ -31,10 +31,14 @@ dependencies {
     commonRuntimeLibraries 'com.zaxxer:HikariCP:4.0.3'
     commonRuntimeLibraries 'org.slf4j:slf4j-api:1.7.32'
     commonRuntimeLibraries 'org.flywaydb:flyway-core:13.4.0'
+    bukkitRuntimeLibraries('com.aliyun:green20220302:3.6.8') {
+        // Resend supplies the JVM variant of OkHttp on this classpath.
+        exclude group: 'com.squareup.okhttp3', module: 'okhttp'
+    }
     bukkitSqliteRuntimeLibraries 'org.xerial:sqlite-jdbc:3.46.1.3'
     bukkitPostgresqlRuntimeLibraries 'org.flywaydb:flyway-database-postgresql:13.4.0'
     bukkitPostgresqlRuntimeLibraries 'org.postgresql:postgresql:42.7.4'
-    bukkitEmailRuntimeLibraries 'com.resend:resend-java:4.24.0'
+    bukkitRuntimeLibraries 'com.resend:resend-java:4.24.0'
     velocityRuntimeLibraries 'org.yaml:snakeyaml:2.2'
     velocitySqliteRuntimeLibraries 'org.xerial:sqlite-jdbc:3.46.1.3'
     velocityPostgresqlRuntimeLibraries 'org.flywaydb:flyway-database-postgresql:13.4.0'
@@ -48,9 +52,9 @@ def runtimeDependencyManifest = registerRuntimeLibraryManifest(
         'META-INF/mythiclogin-libraries.properties',
         [
                 common: configurations.commonRuntimeLibraries,
+                bukkit: configurations.bukkitRuntimeLibraries,
                 'bukkit-sqlite': configurations.bukkitSqliteRuntimeLibraries,
                 'bukkit-postgresql': configurations.bukkitPostgresqlRuntimeLibraries,
-                'bukkit-email': configurations.bukkitEmailRuntimeLibraries,
                 velocity: configurations.velocityRuntimeLibraries,
                 'velocity-sqlite': configurations.velocitySqliteRuntimeLibraries,
                 'velocity-postgresql': configurations.velocityPostgresqlRuntimeLibraries

@@ -40,7 +40,7 @@ public final class JdbcAccountRepository implements AccountRepository {
     public boolean create(Account account) {
         String sql = "INSERT INTO " + this.table()
                 + " (username, realname, password, ip, lastlogin, regdate, regip, email, is_logged, has_session, premium_uuid)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (username) DO NOTHING";
         return this.update(sql, statement -> {
             statement.setString(1, normalize(account.getUsername()));
             statement.setString(2, account.getRealName());
@@ -200,6 +200,37 @@ public final class JdbcAccountRepository implements AccountRepository {
         } catch (SQLException exception) {
             throw new IllegalStateException("Failed to update account storage", exception);
         }
+    }
+
+    @Override
+    public boolean hasNameExemption(String name) {
+        String sql = "SELECT 1 FROM " + this.exemptionsTable() + " WHERE username = ?";
+        try (Connection connection = this.databaseManager.dataSource().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, normalize(name));
+            try (ResultSet rows = statement.executeQuery()) {
+                return rows.next();
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Failed to read name exemption", exception);
+        }
+    }
+
+    @Override
+    public boolean addNameExemption(String name) {
+        String sql = "INSERT INTO " + this.exemptionsTable()
+                + " (username) VALUES (?) ON CONFLICT (username) DO NOTHING";
+        return this.update(sql, statement -> statement.setString(1, normalize(name)));
+    }
+
+    @Override
+    public boolean removeNameExemption(String name) {
+        String sql = "DELETE FROM " + this.exemptionsTable() + " WHERE username = ?";
+        return this.update(sql, statement -> statement.setString(1, normalize(name)));
+    }
+
+    private String exemptionsTable() {
+        return "\"name_exemptions_" + this.settingsSupplier.get().table() + '"';
     }
 
     private String table() {

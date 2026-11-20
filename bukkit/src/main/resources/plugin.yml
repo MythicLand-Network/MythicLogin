@@ -27,6 +27,9 @@ permissions:
   mythiclogin.password:
     description: Change another player's password
     default: op
+  mythiclogin.exempt:
+    description: Manage registration name exemptions
+    default: op
   mythiclogin.unregister:
     description: Unregister another player's account
     default: op

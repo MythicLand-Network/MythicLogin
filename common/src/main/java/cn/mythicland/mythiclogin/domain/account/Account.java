@@ -35,6 +35,10 @@ public final class Account {
         this.premiumUuid = null;
     }
 
+    public static Account registered(String playerName, String passwordHash, String ip, long now) {
+        return new Account(playerName.toLowerCase(Locale.ROOT), playerName, passwordHash, ip, now, now, ip, false, false);
+    }
+
     public static Account premium(String playerName, UUID uuid, String ip, long now) {
         return new Account(playerName.toLowerCase(Locale.ROOT), playerName, "!", ip, now, now, ip, false, false)
                 .withPremiumUuid(uuid);

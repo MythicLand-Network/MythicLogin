@@ -49,6 +49,10 @@ public final class AuthSessionManager {
         return sessions.get(player.getUniqueId());
     }
 
+    public boolean isCurrent(UUID playerId, SessionContext expected) {
+        return this.sessions.get(playerId) == expected;
+    }
+
     public boolean isAuthenticated(Player player) {
         SessionContext context = sessions.get(player.getUniqueId());
         return context != null && context.getState() == AuthState.AUTHENTICATED;

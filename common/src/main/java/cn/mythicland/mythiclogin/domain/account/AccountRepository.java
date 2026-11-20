@@ -13,6 +13,12 @@ public interface AccountRepository {
 
     boolean create(Account account);
 
+    boolean hasNameExemption(String name);
+
+    boolean addNameExemption(String name);
+
+    boolean removeNameExemption(String name);
+
     boolean bindPremium(Account expected, UUID premiumUuid);
 
     boolean unbindPremium(Account expected, String passwordHash);

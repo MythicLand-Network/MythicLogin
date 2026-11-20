@@ -72,6 +72,22 @@ class JdbcAccountRepositoryTest {
     }
 
     @Test
+    void grantsCaseInsensitiveExemptionBeforeRegistrationAndPersistsRevocation() {
+        var settings = DatabaseSettings.sqlite(this.temporaryDirectory.resolve("shared.db"), "custom_accounts");
+        this.databaseManager = new DatabaseManager(Logger.getAnonymousLogger(), settings, "Grant");
+        var repository = new JdbcAccountRepository(this.databaseManager, () -> settings);
+        assertTrue(repository.addNameExemption("Player_名"));
+        assertFalse(repository.addNameExemption("player_名"));
+        assertEquals(0, repository.countAccounts());
+        this.databaseManager.shutdown();
+        this.databaseManager = new DatabaseManager(Logger.getAnonymousLogger(), settings, "Reopen");
+        repository = new JdbcAccountRepository(this.databaseManager, () -> settings);
+        assertTrue(repository.hasNameExemption("PLAYER_名"));
+        assertTrue(repository.removeNameExemption("player_名"));
+        assertFalse(repository.hasNameExemption("Player_名"));
+    }
+
+    @Test
     void shouldShareAccountsBetweenIndependentSqlitePools() {
         DatabaseSettings settings = DatabaseSettings.sqlite(this.temporaryDirectory.resolve("shared.db"), "accounts");
         this.databaseManager = new DatabaseManager(Logger.getLogger("test"), settings, "LoginBackend");
