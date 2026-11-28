@@ -14,10 +14,10 @@ public final class PluginSettings {
     private final ProxyCommandSettings proxyCommands;
 
     public PluginSettings(
-        DatabaseSettings database,
-        SessionSettings session,
-        LoginServerSettings loginServers,
-        ProxyCommandSettings proxyCommands
+            DatabaseSettings database,
+            SessionSettings session,
+            LoginServerSettings loginServers,
+            ProxyCommandSettings proxyCommands
     ) {
         this(database, session, loginServers, proxyCommands, PremiumSettings.disabled());
     }

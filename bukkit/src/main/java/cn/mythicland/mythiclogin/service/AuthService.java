@@ -33,7 +33,8 @@ import java.util.regex.Pattern;
 @InjectComponent
 public final class AuthService {
 
-    private static final Pattern REGISTRATION_NAME = Pattern.compile("(?:[A-Za-z0-9_]|[\\p{IsHan}&&\\p{IsIdeographic}])+");
+    private static final Pattern REGISTRATION_NAME =
+            Pattern.compile("(?:[A-Za-z0-9_]|[\\p{IsHan}&&\\p{IsIdeographic}])+");
 
     private final JavaPlugin plugin;
     private final PluginLogger pluginLogger;
@@ -52,17 +53,17 @@ public final class AuthService {
     private BukkitTask displayTask;
 
     public AuthService(
-        JavaPlugin plugin,
-        PluginLogger pluginLogger,
-        ConfigManager configManager,
-        DataManager dataManager,
-        MessageService messageService,
-        PasswordService passwordService,
-        DisplayService displayService,
-        AuthSessionManager authSessionManager,
-        RestrictionService restrictionService,
-        AccountNotificationService accountNotificationService,
-        PremiumBridge premiumBridge
+            JavaPlugin plugin,
+            PluginLogger pluginLogger,
+            ConfigManager configManager,
+            DataManager dataManager,
+            MessageService messageService,
+            PasswordService passwordService,
+            DisplayService displayService,
+            AuthSessionManager authSessionManager,
+            RestrictionService restrictionService,
+            AccountNotificationService accountNotificationService,
+            PremiumBridge premiumBridge
     ) {
         this.plugin = plugin;
         this.pluginLogger = pluginLogger;
@@ -85,9 +86,10 @@ public final class AuthService {
 
     public void bootstrapOnlinePlayers() {
         Bukkit.getOnlinePlayers().forEach(player -> {
-            authSessionManager.prepareJoin(player);
-            handleJoin(player);
-        });
+                    authSessionManager.prepareJoin(player);
+                    handleJoin(player);
+                }
+        );
     }
 
     public void reload() {
@@ -134,45 +136,57 @@ public final class AuthService {
         }
         String playerName = player.getName();
         CompletableFuture
-            .supplyAsync(
-                    () -> getAccountRepository().findByExactPlayerName(playerName),
-                    dataManager.getExecutorService()
-            )
-            .whenComplete((accountOptional, throwable) -> Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!player.isOnline()) {
-                    return;
-                }
-                if (throwable != null) {
-                    pluginLogger.warning("Failed to load account for " + playerName + ": " + throwable.getMessage());
-                    setPending(player, AuthState.UNREGISTERED, null);
-                    messageService.send(player, MessageKey.AUTH_REGISTER_REQUIRED);
-                    return;
-                }
-                applyJoinResult(player, accountOptional);
-            }));
+                .supplyAsync(
+                        () -> getAccountRepository().findByExactPlayerName(playerName),
+                        dataManager.getExecutorService()
+                )
+                .whenComplete((accountOptional, throwable) -> Bukkit.getScheduler().runTask(
+                        plugin,
+                        () -> {
+                                    if (!player.isOnline()) {
+                                        return;
+                                    }
+                                    if (throwable != null) {
+                                        pluginLogger.warning(
+                                                "Failed to load account for " + playerName + ": " + throwable.getMessage()
+                                        );
+                                        setPending(player, AuthState.UNREGISTERED, null);
+                                        messageService.send(player, MessageKey.AUTH_REGISTER_REQUIRED);
+                                        return;
+                                    }
+                                    applyJoinResult(player, accountOptional);
+                                }
+                )
+                );
     }
 
     private void handleProxyJoin(Player player) {
         AuthSessionManager.SessionContext loading = authSessionManager.getSession(player);
         premiumBridge.query(player)
                 .thenCompose(response -> CompletableFuture.supplyAsync(
-                        () -> loadProxyJoinResult(player, response),
-                        dataManager.getExecutorService()
-                ))
-                .whenComplete((result, error) -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (!player.isOnline() || authSessionManager.getSession(player) != loading) return;
-                    if (error != null) {
-                        player.kickPlayer("§c账号认证失败, 请重新连接。");
-                        return;
-                    }
-                    applyProxyJoinResult(player, result);
-                }));
+                                () -> loadProxyJoinResult(player, response),
+                                dataManager.getExecutorService()
+                )
+                )
+                .whenComplete((result, error) -> Bukkit.getScheduler().runTask(
+                        plugin,
+                        () -> {
+                                    if (!player.isOnline() || authSessionManager.getSession(player) != loading) return;
+                                    if (error != null) {
+                                        player.kickPlayer("§c账号认证失败, 请重新连接。");
+                                        return;
+                                    }
+                                    applyProxyJoinResult(player, result);
+                                }
+                )
+                );
     }
 
     private ProxyJoinResult loadProxyJoinResult(Player player, PremiumMessage response) {
         Optional<Account> account = getAccountRepository().findByExactPlayerName(player.getName());
         if (response.type() == PremiumMessage.Type.OFFLINE) {
-            if (response.premiumUuid() != null || account.isPresent() && account.orElseThrow().getPremiumUuid() != null) {
+            if (response.premiumUuid() != null ||
+                    account.isPresent() && account.orElseThrow().getPremiumUuid() != null) {
                 throw new IllegalStateException("Premium authentication required");
             }
         } else if (response.premiumUuid() == null || account.isEmpty()
@@ -245,7 +259,9 @@ public final class AuthService {
     }
 
     private void setPending(Player player, AuthState state, Account account) {
-        authSessionManager.setPending(player, state, account, configManager.getSettings().restrictions().getAuthTimeoutSeconds());
+        authSessionManager.setPending(player, state, account,
+                configManager.getSettings().restrictions().getAuthTimeoutSeconds()
+        );
         premiumBridge.sendAuthState(player, false);
         restrictionService.applyRestrictedState(player);
     }
@@ -285,7 +301,9 @@ public final class AuthService {
             return CompletableFuture.completedFuture(messageService.get(MessageKey.AUTH_PASSWORD_MISMATCH));
         }
         if (!validatePasswordLength(password)) {
-            return CompletableFuture.completedFuture(messageService.get(MessageKey.AUTH_PASSWORD_LENGTH, passwordBoundsPlaceholders()));
+            return CompletableFuture.completedFuture(
+                    messageService.get(MessageKey.AUTH_PASSWORD_LENGTH, passwordBoundsPlaceholders())
+            );
         }
         AuthSessionManager.SessionContext context = authSessionManager.getSession(player);
         String availabilityFailure = availabilityFailureMessage(context);
@@ -301,7 +319,9 @@ public final class AuthService {
             return CompletableFuture.completedFuture(messageService.get(MessageKey.AUTH_REGISTER_NAME_INVALID));
         }
         if (!this.configManager.getSettings().allowChineseRegistration() && this.containsChinese(playerName)) {
-            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_CHINESE_REGISTRATION_DISABLED));
+            return CompletableFuture.completedFuture(
+                    this.messageService.get(MessageKey.AUTH_CHINESE_REGISTRATION_DISABLED)
+            );
         }
         if (!this.registrations.add(context)) {
             return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_REGISTER_PENDING));
@@ -312,12 +332,15 @@ public final class AuthService {
         AccountRepository repository = this.getAccountRepository();
         var executor = this.dataManager.getExecutorService();
         return CompletableFuture
-                .supplyAsync(() -> this.reviewRegistration(attempt, repository, moderation, password, executor), executor)
+                .supplyAsync(() -> this.reviewRegistration(attempt, repository, moderation, password, executor),
+                        executor
+                )
                 .thenCompose(Function.identity())
                 .exceptionally(error -> {
-                    this.pluginLogger.severe("Registration failed for " + playerName, error);
-                    return this.messageService.get(MessageKey.AUTH_REGISTER_FAILED);
-                })
+                            this.pluginLogger.severe("Registration failed for " + playerName, error);
+                            return this.messageService.get(MessageKey.AUTH_REGISTER_FAILED);
+                        }
+                )
                 .whenComplete((message, error) -> this.registrations.remove(context));
     }
 
@@ -347,11 +370,14 @@ public final class AuthService {
             review = moderation.check(name);
         }
 
-        return review.thenComposeAsync(verdict -> {
-            if (verdict == Verdict.ALLOW) return this.createReviewedAccount(attempt, repository, password);
-            if (verdict == Verdict.REJECT) this.registrationLimit.recordRejection(source);
-            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_NAME_REJECTED));
-        }, executor);
+        return review.thenComposeAsync(
+                verdict -> {
+                    if (verdict == Verdict.ALLOW) return this.createReviewedAccount(attempt, repository, password);
+                    if (verdict == Verdict.REJECT) this.registrationLimit.recordRejection(source);
+                    return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_NAME_REJECTED));
+                },
+                executor
+        );
     }
 
     private CompletableFuture<String> createReviewedAccount(
@@ -363,20 +389,25 @@ public final class AuthService {
             return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_REGISTER_FAILED));
         }
         String passwordHash = this.passwordService.hash(password);
-        Account account = Account.registered(attempt.name(), passwordHash, attempt.address(), System.currentTimeMillis());
+        Account account =
+                Account.registered(attempt.name(), passwordHash, attempt.address(), System.currentTimeMillis());
         if (!this.authSessionManager.isCurrent(attempt.playerId(), attempt.session())) {
             return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_REGISTER_FAILED));
         }
         if (!repository.create(account)) {
             return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_ALREADY_REGISTERED));
         }
-        return CompletableFuture.supplyAsync(() -> {
-            if (!attempt.player().isOnline() || !this.authSessionManager.isCurrent(attempt.playerId(), attempt.session())) {
-                return this.messageService.get(MessageKey.AUTH_REGISTER_FAILED);
-            }
-            this.completeAuthentication(attempt.player(), account, AuthState.UNREGISTERED);
-            return this.messageService.get(MessageKey.AUTH_REGISTER_SUCCESS);
-        }, task -> Bukkit.getScheduler().runTask(this.plugin, task));
+        return CompletableFuture.supplyAsync(
+                () -> {
+                    if (!attempt.player().isOnline() ||
+                            !this.authSessionManager.isCurrent(attempt.playerId(), attempt.session())) {
+                        return this.messageService.get(MessageKey.AUTH_REGISTER_FAILED);
+                    }
+                    this.completeAuthentication(attempt.player(), account, AuthState.UNREGISTERED);
+                    return this.messageService.get(MessageKey.AUTH_REGISTER_SUCCESS);
+                },
+                task -> Bukkit.getScheduler().runTask(this.plugin, task)
+        );
     }
 
     public CompletableFuture<String> login(Player player, String password) {
@@ -398,29 +429,35 @@ public final class AuthService {
         }
         CompletableFuture<Boolean> verification;
         try {
-            verification = CompletableFuture.supplyAsync(() -> {
-                try {
-                    return passwordService.verify(password, context.getAccount().getPassword());
-                } finally {
-                    passwordAttempts.release(account);
-                }
-            }, dataManager.getExecutorService());
+            verification = CompletableFuture.supplyAsync(
+                    () -> {
+                        try {
+                            return passwordService.verify(password, context.getAccount().getPassword());
+                        } finally {
+                            passwordAttempts.release(account);
+                        }
+                    },
+                    dataManager.getExecutorService()
+            );
         } catch (RuntimeException exception) {
             passwordAttempts.release(account);
             throw exception;
         }
         return verification.thenApply(valid -> {
-            if (!valid) {
-                Bukkit.getScheduler().runTask(plugin, () -> displayService.showLoginFailureTitle(player));
-                MessageKey messageKey = context.getAccount().getEmail() == null
-                        || context.getAccount().getEmail().isBlank()
-                        ? MessageKey.AUTH_LOGIN_FAILED
-                        : MessageKey.AUTH_LOGIN_FAILED_WITH_RECOVERY;
-                return messageService.get(messageKey);
-            }
-            Bukkit.getScheduler().runTask(plugin, () -> completeAuthentication(player, context.getAccount(), AuthState.PENDING_LOGIN));
-            return loginSuccessMessage(context.getAccount());
-        });
+                    if (!valid) {
+                        Bukkit.getScheduler().runTask(plugin, () -> displayService.showLoginFailureTitle(player));
+                        MessageKey messageKey = context.getAccount().getEmail() == null
+                                || context.getAccount().getEmail().isBlank()
+                                ? MessageKey.AUTH_LOGIN_FAILED
+                                : MessageKey.AUTH_LOGIN_FAILED_WITH_RECOVERY;
+                        return messageService.get(messageKey);
+                    }
+                    Bukkit.getScheduler().runTask(plugin,
+                            () -> completeAuthentication(player, context.getAccount(), AuthState.PENDING_LOGIN)
+                    );
+                    return loginSuccessMessage(context.getAccount());
+                }
+        );
     }
 
     public CompletableFuture<String> changePassword(Player player, String newPassword, String confirmation) {
@@ -433,25 +470,31 @@ public final class AuthService {
             return CompletableFuture.completedFuture(messageService.get(MessageKey.AUTH_PASSWORD_MISMATCH));
         }
         if (!validatePasswordLength(newPassword)) {
-            return CompletableFuture.completedFuture(messageService.get(MessageKey.AUTH_PASSWORD_LENGTH, passwordBoundsPlaceholders()));
+            return CompletableFuture.completedFuture(
+                    messageService.get(MessageKey.AUTH_PASSWORD_LENGTH, passwordBoundsPlaceholders())
+            );
         }
 
         Account account = context.getAccount();
-        return CompletableFuture.supplyAsync(() -> {
-            String passwordHash = passwordService.hash(newPassword);
-            boolean updated = getAccountRepository().updatePassword(account.getUsername(), passwordHash);
-            return new PasswordUpdateResult(updated, passwordHash);
-        }, dataManager.getExecutorService()).thenApply(result -> {
-            if (!result.updated()) {
-                return messageService.get(MessageKey.AUTH_PASSWORD_CHANGE_FAILED);
-            }
-            Bukkit.getScheduler().runTask(
-                    plugin,
-                    () -> syncAuthenticatedPassword(player, account.getUsername(), result.passwordHash())
-            );
-            accountNotificationService.notifyPasswordChanged(account);
-            return messageService.get(MessageKey.AUTH_PASSWORD_CHANGED);
-        });
+        return CompletableFuture.supplyAsync(
+                () -> {
+                    String passwordHash = passwordService.hash(newPassword);
+                    boolean updated = getAccountRepository().updatePassword(account.getUsername(), passwordHash);
+                    return new PasswordUpdateResult(updated, passwordHash);
+                },
+                dataManager.getExecutorService()
+        ).thenApply(result -> {
+                    if (!result.updated()) {
+                        return messageService.get(MessageKey.AUTH_PASSWORD_CHANGE_FAILED);
+                    }
+                    Bukkit.getScheduler().runTask(
+                            plugin,
+                            () -> syncAuthenticatedPassword(player, account.getUsername(), result.passwordHash())
+                    );
+                    accountNotificationService.notifyPasswordChanged(account);
+                    return messageService.get(MessageKey.AUTH_PASSWORD_CHANGED);
+                }
+        );
     }
 
     public String logout(Player player) {
@@ -466,10 +509,10 @@ public final class AuthService {
 
         setPending(player, AuthState.PENDING_LOGIN, context.getAccount());
         updateLoginMetaAsync(
-            context.getAccount().getUsername(),
-            context.getAccount().getIp(),
-            context.getAccount().getLastLogin(),
-            false
+                context.getAccount().getUsername(),
+                context.getAccount().getIp(),
+                context.getAccount().getLastLogin(),
+                false
         );
         updateLoggedStateAsync(context.getAccount().getUsername(), false);
         return messageService.get(MessageKey.AUTH_LOGOUT_SUCCESS);
@@ -497,37 +540,47 @@ public final class AuthService {
     }
 
     public CompletableFuture<Boolean> accountExists(String username) {
-        return CompletableFuture.supplyAsync(() -> getAccountRepository().findByExactPlayerName(username).isPresent(), dataManager.getExecutorService());
+        return CompletableFuture.supplyAsync(() -> getAccountRepository().findByExactPlayerName(username).isPresent(),
+                dataManager.getExecutorService()
+        );
     }
 
     public CompletableFuture<Boolean> updatePassword(String username, String newPassword) {
-        return CompletableFuture.supplyAsync(() -> getAccountRepository().updatePassword(username, passwordService.hash(newPassword)), dataManager.getExecutorService());
+        return CompletableFuture.supplyAsync(
+                () -> getAccountRepository().updatePassword(username, passwordService.hash(newPassword)),
+                dataManager.getExecutorService()
+        );
     }
 
     public CompletableFuture<Boolean> unregisterAccount(String playerName) {
         return CompletableFuture.supplyAsync(
-            () -> getAccountRepository().deleteByExactPlayerName(playerName),
-            dataManager.getExecutorService()
+                () -> getAccountRepository().deleteByExactPlayerName(playerName),
+                dataManager.getExecutorService()
         ).thenApply(success -> {
-            if (!success) {
-                return false;
-            }
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                Player player = Bukkit.getPlayerExact(playerName);
-                if (player != null && player.isOnline()) resetOnlinePlayerAfterUnregister(player);
-            });
-            return true;
-        });
+                    if (!success) {
+                        return false;
+                    }
+                    Bukkit.getScheduler().runTask(
+                            plugin,
+                            () -> {
+                                Player player = Bukkit.getPlayerExact(playerName);
+                                if (player != null && player.isOnline()) resetOnlinePlayerAfterUnregister(player);
+                            }
+                    );
+                    return true;
+                }
+        );
     }
 
     public void sendMessageWhenComplete(CommandSender sender, CompletableFuture<String> result) {
         result.whenComplete((message, throwable) -> {
-            if (throwable != null) {
-                pluginLogger.warning("Failed to execute authentication command: " + throwable.getMessage());
-                return;
-            }
-            sendMessage(sender, message);
-        });
+                    if (throwable != null) {
+                        pluginLogger.warning("Failed to execute authentication command: " + throwable.getMessage());
+                        return;
+                    }
+                    sendMessage(sender, message);
+                }
+        );
     }
 
     private void sendMessage(CommandSender sender, String message) {
@@ -543,27 +596,31 @@ public final class AuthService {
             return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_REGISTER_NAME_INVALID));
         }
         AccountRepository repository = this.getAccountRepository();
-        return CompletableFuture.supplyAsync(() -> {
-            MessageKey result = switch (action) {
-                case "add" -> {
-                    if (repository.addNameExemption(name)) yield MessageKey.ADMIN_EXEMPT_ADDED;
-                    yield MessageKey.ADMIN_EXEMPT_PRESENT;
+        return CompletableFuture.supplyAsync(
+                () -> {
+                    MessageKey result = switch (action) {
+                        case "add" -> {
+                            if (repository.addNameExemption(name)) yield MessageKey.ADMIN_EXEMPT_ADDED;
+                            yield MessageKey.ADMIN_EXEMPT_PRESENT;
+                        }
+                        case "remove" -> {
+                            if (repository.removeNameExemption(name)) yield MessageKey.ADMIN_EXEMPT_REMOVED;
+                            yield MessageKey.ADMIN_EXEMPT_ABSENT;
+                        }
+                        case "check" -> {
+                            if (repository.hasNameExemption(name)) yield MessageKey.ADMIN_EXEMPT_PRESENT;
+                            yield MessageKey.ADMIN_EXEMPT_ABSENT;
+                        }
+                        default -> MessageKey.ADMIN_EXEMPT_USAGE;
+                    };
+                    return this.messageService.get(result, name);
+                },
+                this.dataManager.getExecutorService()
+        ).exceptionally(error -> {
+                    this.pluginLogger.severe("Failed to manage name exemption for " + name, error);
+                    return this.messageService.get(MessageKey.ADMIN_EXEMPT_FAILED);
                 }
-                case "remove" -> {
-                    if (repository.removeNameExemption(name)) yield MessageKey.ADMIN_EXEMPT_REMOVED;
-                    yield MessageKey.ADMIN_EXEMPT_ABSENT;
-                }
-                case "check" -> {
-                    if (repository.hasNameExemption(name)) yield MessageKey.ADMIN_EXEMPT_PRESENT;
-                    yield MessageKey.ADMIN_EXEMPT_ABSENT;
-                }
-                default -> MessageKey.ADMIN_EXEMPT_USAGE;
-            };
-            return this.messageService.get(result, name);
-        }, this.dataManager.getExecutorService()).exceptionally(error -> {
-            this.pluginLogger.severe("Failed to manage name exemption for " + name, error);
-            return this.messageService.get(MessageKey.ADMIN_EXEMPT_FAILED);
-        });
+        );
     }
 
     public boolean isPasswordLengthValid(String password) {
@@ -572,8 +629,8 @@ public final class AuthService {
 
     public Object[] passwordBoundsPlaceholders() {
         return new Object[]{
-            configManager.getSettings().restrictions().getMinPasswordLength(),
-            configManager.getSettings().restrictions().getMaxPasswordLength()
+                configManager.getSettings().restrictions().getMinPasswordLength(),
+                configManager.getSettings().restrictions().getMaxPasswordLength()
         };
     }
 
@@ -602,7 +659,8 @@ public final class AuthService {
         }
         if (previousState == AuthState.PENDING_LOGIN && this.rejectChineseLogin(player)) return;
         long now = System.currentTimeMillis();
-        Account updated = account.withLoginMeta(address(player), now, configManager.getSettings().session().isEnabled()).withLoggedState(true);
+        Account updated = account.withLoginMeta(address(player), now, configManager.getSettings().session().isEnabled())
+                .withLoggedState(true);
         authSessionManager.authenticate(player, updated);
         premiumBridge.sendAuthState(player, true);
         restrictionService.clearRestrictedState(player);
@@ -629,16 +687,24 @@ public final class AuthService {
         return account.getEmail() != null && !account.getEmail().isBlank();
     }
 
-    private void updateLoginMetaAsync(String username, String ip, long lastLogin, boolean hasSession) {
+    private void updateLoginMetaAsync(
+            String username,
+            String ip,
+            long lastLogin,
+            boolean hasSession
+    ) {
         CompletableFuture
                 .runAsync(
                         () -> getAccountRepository().updateLoginMeta(username, ip, lastLogin, hasSession),
                         dataManager.getExecutorService()
                 )
                 .exceptionally(throwable -> {
-                    pluginLogger.warning("Failed to update login metadata for " + username + ": " + throwable.getMessage());
-                    return null;
-                });
+                            pluginLogger.warning(
+                                    "Failed to update login metadata for " + username + ": " + throwable.getMessage()
+                            );
+                            return null;
+                        }
+                );
     }
 
     private void updateLoggedStateAsync(String username, boolean logged) {
@@ -648,9 +714,12 @@ public final class AuthService {
                         dataManager.getExecutorService()
                 )
                 .exceptionally(throwable -> {
-                    pluginLogger.warning("Failed to update logged state for " + username + ": " + throwable.getMessage());
-                    return null;
-                });
+                            pluginLogger.warning(
+                                    "Failed to update logged state for " + username + ": " + throwable.getMessage()
+                            );
+                            return null;
+                        }
+                );
     }
 
     private void resetOnlinePlayerAfterUnregister(Player player) {
@@ -681,7 +750,7 @@ public final class AuthService {
     private boolean validatePasswordLength(String password) {
         int length = password.length();
         return length >= configManager.getSettings().restrictions().getMinPasswordLength()
-            && length <= configManager.getSettings().restrictions().getMaxPasswordLength();
+                && length <= configManager.getSettings().restrictions().getMaxPasswordLength();
     }
 
     private boolean containsChinese(String name) {
@@ -714,7 +783,8 @@ public final class AuthService {
         if (loadingFailure != null) {
             return loadingFailure;
         }
-        return context.getState() == AuthState.AUTHENTICATED ? messageService.get(MessageKey.AUTH_ALREADY_AUTHENTICATED) : null;
+        return context.getState() == AuthState.AUTHENTICATED ?
+                messageService.get(MessageKey.AUTH_ALREADY_AUTHENTICATED) : null;
     }
 
     private String authenticatedFailureMessage(AuthSessionManager.SessionContext context) {
@@ -723,17 +793,19 @@ public final class AuthService {
             return loadingFailure;
         }
         return context.getState() != AuthState.AUTHENTICATED || context.getAccount() == null
-            ? messageService.get(MessageKey.AUTH_NOT_AUTHENTICATED)
-            : null;
+                ? messageService.get(MessageKey.AUTH_NOT_AUTHENTICATED)
+                : null;
     }
 
     private String loadingFailureMessage(AuthSessionManager.SessionContext context) {
-        return context == null || context.getState() == AuthState.LOADING ? messageService.get(MessageKey.SYSTEM_LOADING) : null;
+        return context == null || context.getState() == AuthState.LOADING ?
+                messageService.get(MessageKey.SYSTEM_LOADING) : null;
     }
 
     public String address(Player player) {
         InetSocketAddress socketAddress = player.getAddress();
-        return socketAddress == null || socketAddress.getAddress() == null ? null : socketAddress.getAddress().getHostAddress();
+        return socketAddress == null || socketAddress.getAddress() == null ? null :
+                socketAddress.getAddress().getHostAddress();
     }
 
     public void shutdown() {
@@ -742,12 +814,13 @@ public final class AuthService {
         }
         restrictionService.shutdown();
         Bukkit.getOnlinePlayers().forEach(player -> {
-            AuthSessionManager.SessionContext context = authSessionManager.getSession(player);
-            if (context != null && context.getState() == AuthState.AUTHENTICATED && context.getAccount() != null) {
-                getAccountRepository().updateLoggedState(context.getAccount().getUsername(), false);
-            }
-            displayService.clear(player);
-        });
+                    AuthSessionManager.SessionContext context = authSessionManager.getSession(player);
+                    if (context != null && context.getState() == AuthState.AUTHENTICATED && context.getAccount() != null) {
+                        getAccountRepository().updateLoggedState(context.getAccount().getUsername(), false);
+                    }
+                    displayService.clear(player);
+                }
+        );
         authSessionManager.clear();
     }
 

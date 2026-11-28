@@ -18,11 +18,14 @@ public final class DataManager {
 
     public DataManager(PluginLogger pluginLogger, DatabaseSettings settings) {
         this.pluginLogger = pluginLogger;
-        this.executorService = Executors.newFixedThreadPool(4, runnable -> {
-            Thread thread = new Thread(runnable, "MythicLogin-Worker");
-            thread.setDaemon(true);
-            return thread;
-        });
+        this.executorService = Executors.newFixedThreadPool(
+                4,
+                runnable -> {
+                    Thread thread = new Thread(runnable, "MythicLogin-Worker");
+                    thread.setDaemon(true);
+                    return thread;
+                }
+        );
         initialize(settings);
     }
 

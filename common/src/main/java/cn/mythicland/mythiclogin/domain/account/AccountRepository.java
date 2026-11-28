@@ -29,7 +29,12 @@ public interface AccountRepository {
 
     boolean updateEmailIfAvailable(String username, String expectedEmail, String email);
 
-    boolean updateLoginMeta(String username, String ip, long lastLogin, boolean hasSession);
+    boolean updateLoginMeta(
+            String username,
+            String ip,
+            long lastLogin,
+            boolean hasSession
+    );
 
     boolean updateLoggedState(String username, boolean logged);
 

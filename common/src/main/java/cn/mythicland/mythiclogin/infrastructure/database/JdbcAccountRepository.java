@@ -39,73 +39,92 @@ public final class JdbcAccountRepository implements AccountRepository {
     @Override
     public boolean create(Account account) {
         String sql = "INSERT INTO " + this.table()
-                + " (username, realname, password, ip, lastlogin, regdate, regip, email, is_logged, has_session, premium_uuid)"
+                +
+                " (username, realname, password, ip, lastlogin, regdate, regip, email, is_logged, has_session, premium_uuid)"
                 + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (username) DO NOTHING";
-        return this.update(sql, statement -> {
-            statement.setString(1, normalize(account.getUsername()));
-            statement.setString(2, account.getRealName());
-            statement.setString(3, account.getPassword());
-            statement.setString(4, account.getIp());
-            statement.setLong(5, account.getLastLogin());
-            statement.setLong(6, account.getRegisterDate());
-            statement.setString(7, account.getRegisterIp());
-            statement.setString(8, account.getEmail());
-            statement.setBoolean(9, account.isLogged());
-            statement.setBoolean(10, account.isHasSession());
-            statement.setString(11, account.getPremiumUuid() == null ? null : account.getPremiumUuid().toString());
-        });
+        return this.update(
+                sql,
+                statement -> {
+                    statement.setString(1, normalize(account.getUsername()));
+                    statement.setString(2, account.getRealName());
+                    statement.setString(3, account.getPassword());
+                    statement.setString(4, account.getIp());
+                    statement.setLong(5, account.getLastLogin());
+                    statement.setLong(6, account.getRegisterDate());
+                    statement.setString(7, account.getRegisterIp());
+                    statement.setString(8, account.getEmail());
+                    statement.setBoolean(9, account.isLogged());
+                    statement.setBoolean(10, account.isHasSession());
+                    statement.setString(11,
+                            account.getPremiumUuid() == null ? null : account.getPremiumUuid().toString()
+                    );
+                }
+        );
     }
 
     @Override
     public boolean bindPremium(Account expected, UUID premiumUuid) {
         String sql = "UPDATE " + table() + " SET premium_uuid = ? WHERE username = ? AND realname = ?"
                 + " AND password = ? AND regdate = ? AND premium_uuid IS NULL";
-        return update(sql, statement -> {
-            statement.setString(1, premiumUuid.toString());
-            statement.setString(2, expected.getUsername());
-            statement.setString(3, expected.getRealName());
-            statement.setString(4, expected.getPassword());
-            statement.setLong(5, expected.getRegisterDate());
-        });
+        return update(
+                sql,
+                statement -> {
+                    statement.setString(1, premiumUuid.toString());
+                    statement.setString(2, expected.getUsername());
+                    statement.setString(3, expected.getRealName());
+                    statement.setString(4, expected.getPassword());
+                    statement.setLong(5, expected.getRegisterDate());
+                }
+        );
     }
 
     @Override
     public boolean unbindPremium(Account expected, String passwordHash) {
         String sql = "UPDATE " + table() + " SET premium_uuid = NULL, password = ?, has_session = ?"
                 + " WHERE username = ? AND realname = ? AND password = ? AND regdate = ? AND premium_uuid = ?";
-        return update(sql, statement -> {
-            statement.setString(1, passwordHash);
-            statement.setBoolean(2, false);
-            statement.setString(3, expected.getUsername());
-            statement.setString(4, expected.getRealName());
-            statement.setString(5, expected.getPassword());
-            statement.setLong(6, expected.getRegisterDate());
-            statement.setString(7, expected.getPremiumUuid().toString());
-        });
+        return update(
+                sql,
+                statement -> {
+                    statement.setString(1, passwordHash);
+                    statement.setBoolean(2, false);
+                    statement.setString(3, expected.getUsername());
+                    statement.setString(4, expected.getRealName());
+                    statement.setString(5, expected.getPassword());
+                    statement.setLong(6, expected.getRegisterDate());
+                    statement.setString(7, expected.getPremiumUuid().toString());
+                }
+        );
     }
 
     @Override
     public boolean updatePassword(String username, String passwordHash) {
-        return this.update("UPDATE " + this.table() + " SET password = ? WHERE username = ?", statement -> {
-            statement.setString(1, passwordHash);
-            statement.setString(2, normalize(username));
-        });
+        return this.update(
+                "UPDATE " + this.table() + " SET password = ? WHERE username = ?",
+                statement -> {
+                    statement.setString(1, passwordHash);
+                    statement.setString(2, normalize(username));
+                }
+        );
     }
 
     @Override
     public boolean resetPassword(String username, String passwordHash) {
         String sql = "UPDATE " + this.table() + " SET password = ?, has_session = ?, is_logged = ? WHERE username = ?";
-        return this.update(sql, statement -> {
-            statement.setString(1, passwordHash);
-            statement.setBoolean(2, false);
-            statement.setBoolean(3, false);
-            statement.setString(4, normalize(username));
-        });
+        return this.update(
+                sql,
+                statement -> {
+                    statement.setString(1, passwordHash);
+                    statement.setBoolean(2, false);
+                    statement.setBoolean(3, false);
+                    statement.setString(4, normalize(username));
+                }
+        );
     }
 
     @Override
     public boolean updateEmailIfAvailable(String username, String expectedEmail, String email) {
-        String sql = "UPDATE " + this.table() + " SET email = ? WHERE username = ? AND COALESCE(email, '') = ? AND NOT EXISTS "
+        String sql = "UPDATE " + this.table() +
+                " SET email = ? WHERE username = ? AND COALESCE(email, '') = ? AND NOT EXISTS "
                 + "(SELECT 1 FROM " + this.table() + " WHERE LOWER(email) = ? AND username <> ?)";
         try (Connection connection = this.databaseManager.dataSource().getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -123,21 +142,32 @@ public final class JdbcAccountRepository implements AccountRepository {
     }
 
     @Override
-    public boolean updateLoginMeta(String username, String ip, long lastLogin, boolean hasSession) {
-        return this.update("UPDATE " + this.table() + " SET ip = ?, lastlogin = ?, has_session = ? WHERE username = ?", statement -> {
-            statement.setString(1, ip);
-            statement.setLong(2, lastLogin);
-            statement.setBoolean(3, hasSession);
-            statement.setString(4, normalize(username));
-        });
+    public boolean updateLoginMeta(
+            String username,
+            String ip,
+            long lastLogin,
+            boolean hasSession
+    ) {
+        return this.update(
+                "UPDATE " + this.table() + " SET ip = ?, lastlogin = ?, has_session = ? WHERE username = ?",
+                statement -> {
+                    statement.setString(1, ip);
+                    statement.setLong(2, lastLogin);
+                    statement.setBoolean(3, hasSession);
+                    statement.setString(4, normalize(username));
+                }
+        );
     }
 
     @Override
     public boolean updateLoggedState(String username, boolean logged) {
-        return this.update("UPDATE " + this.table() + " SET is_logged = ? WHERE username = ?", statement -> {
-            statement.setBoolean(1, logged);
-            statement.setString(2, normalize(username));
-        });
+        return this.update(
+                "UPDATE " + this.table() + " SET is_logged = ? WHERE username = ?",
+                statement -> {
+                    statement.setBoolean(1, logged);
+                    statement.setString(2, normalize(username));
+                }
+        );
     }
 
     @Override
@@ -156,7 +186,9 @@ public final class JdbcAccountRepository implements AccountRepository {
 
     @Override
     public boolean deleteByExactPlayerName(String playerName) {
-        return this.update("DELETE FROM " + this.table() + " WHERE realname = ?", statement -> statement.setString(1, playerName));
+        return this.update("DELETE FROM " + this.table() + " WHERE realname = ?",
+                statement -> statement.setString(1, playerName)
+        );
     }
 
     @Override
@@ -171,8 +203,9 @@ public final class JdbcAccountRepository implements AccountRepository {
     }
 
     private Optional<Account> find(String predicate, String value) {
-        String sql = "SELECT username, realname, password, ip, lastlogin, regdate, regip, email, has_session, is_logged, premium_uuid FROM "
-                + this.table() + " WHERE " + predicate + " LIMIT 1";
+        String sql =
+                "SELECT username, realname, password, ip, lastlogin, regdate, regip, email, has_session, is_logged, premium_uuid FROM "
+                        + this.table() + " WHERE " + predicate + " LIMIT 1";
         try (Connection connection = this.databaseManager.dataSource().getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, value);

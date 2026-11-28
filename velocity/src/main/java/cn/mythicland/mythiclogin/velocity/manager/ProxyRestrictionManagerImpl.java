@@ -31,11 +31,11 @@ public final class ProxyRestrictionManagerImpl implements IProxyRestrictionManag
     private final Set<UUID> missingAccountWarnedPlayers = ConcurrentHashMap.newKeySet();
 
     public ProxyRestrictionManagerImpl(
-        PluginSettings settings,
-        MessageService messageService,
-        AccountRepository accountRepository,
-        PluginLogger pluginLogger,
-        PremiumProxyService premium
+            PluginSettings settings,
+            MessageService messageService,
+            AccountRepository accountRepository,
+            PluginLogger pluginLogger,
+            PremiumProxyService premium
     ) {
         this.settings = settings;
         this.messageService = messageService;
@@ -77,7 +77,7 @@ public final class ProxyRestrictionManagerImpl implements IProxyRestrictionManag
         }
         AuthDecision decision = evaluateAuthentication(player, "command:" + command);
         return !decision.authenticated
-            && new CommandListMatcher(settings.getProxyCommands()).shouldBlock(command);
+                && new CommandListMatcher(settings.getProxyCommands()).shouldBlock(command);
     }
 
     @Override
@@ -90,8 +90,8 @@ public final class ProxyRestrictionManagerImpl implements IProxyRestrictionManag
         }
         AuthDecision decision = evaluateAuthentication(player, "tab-complete");
         return decision.authenticated
-            ? suggestions
-            : new CommandListMatcher(settings.getProxyCommands()).filterSuggestions(suggestions);
+                ? suggestions
+                : new CommandListMatcher(settings.getProxyCommands()).filterSuggestions(suggestions);
     }
 
     @Override
@@ -137,11 +137,14 @@ public final class ProxyRestrictionManagerImpl implements IProxyRestrictionManag
             int totalAccounts = accountRepository.countAccounts();
             if (totalAccounts <= 0) {
                 pluginLogger.warning("Connected to database successfully, but table `"
-                    + settings.getDatabase().table()
-                    + "` currently has 0 accounts. If Bukkit already has registered players, check host/port/database/table in MythicLoginVelocity config.");
+                        + settings.getDatabase().table()
+                        +
+                        "` currently has 0 accounts. If Bukkit already has registered players, check host/port/database/table in MythicLoginVelocity config."
+                );
             } else {
                 pluginLogger.info("Database sanity check passed. Found " + totalAccounts + " account(s) in table `"
-                    + settings.getDatabase().table() + "`.");
+                        + settings.getDatabase().table() + "`."
+                );
             }
         } catch (IllegalStateException exception) {
             pluginLogger.warning("Database sanity check failed: " + exception.getMessage());
@@ -156,14 +159,16 @@ public final class ProxyRestrictionManagerImpl implements IProxyRestrictionManag
         try {
             Optional<Account> accountOptional = accountRepository.findByExactPlayerName(player.getUsername());
             if (!accountOptional.isPresent()) {
-                Optional<Account> ignoreCaseAccount = accountRepository.findByPlayerNameIgnoreCase(player.getUsername());
-                if (ignoreCaseAccount.isPresent() && !ignoreCaseAccount.get().getRealName().equals(player.getUsername())) {
+                Optional<Account> ignoreCaseAccount =
+                        accountRepository.findByPlayerNameIgnoreCase(player.getUsername());
+                if (ignoreCaseAccount.isPresent() &&
+                        !ignoreCaseAccount.get().getRealName().equals(player.getUsername())) {
                     authenticatedPlayers.remove(player.getUniqueId());
                     return new AuthDecision(
-                        false,
-                        AuthStatus.CASE_MISMATCH,
-                        "case-mismatch source=" + source,
-                        ignoreCaseAccount.get().getRealName()
+                            false,
+                            AuthStatus.CASE_MISMATCH,
+                            "case-mismatch source=" + source,
+                            ignoreCaseAccount.get().getRealName()
                     );
                 }
                 authenticatedPlayers.remove(player.getUniqueId());
@@ -174,8 +179,8 @@ public final class ProxyRestrictionManagerImpl implements IProxyRestrictionManag
             long now = System.currentTimeMillis();
             long age = now - account.getLastLogin();
             boolean sessionEligible = settings.getSession().isEnabled()
-                && account.isHasSession()
-                && age <= settings.getSession().getTimeoutMinutes() * 60_000L;
+                    && account.isHasSession()
+                    && age <= settings.getSession().getTimeoutMinutes() * 60_000L;
             boolean authenticated = account.isLogged() || sessionEligible;
             if (authenticated) {
                 authenticatedPlayers.add(player.getUniqueId());
@@ -183,25 +188,31 @@ public final class ProxyRestrictionManagerImpl implements IProxyRestrictionManag
                 authenticatedPlayers.remove(player.getUniqueId());
             }
             return new AuthDecision(
-                authenticated,
-                authenticated ? AuthStatus.AUTHENTICATED : AuthStatus.NOT_AUTHENTICATED,
-                "db source=" + source
-                    + " logged=" + account.isLogged()
-                    + " hasSession=" + account.isHasSession()
-                    + " sessionEnabled=" + settings.getSession().isEnabled()
-                    + " ageMs=" + age
-                    + " timeoutMinutes=" + settings.getSession().getTimeoutMinutes()
-                    + " sessionEligible=" + sessionEligible
-                    + " cacheHit=" + cacheHit
-                    + " cacheStored=" + authenticated,
-                null
+                    authenticated,
+                    authenticated ? AuthStatus.AUTHENTICATED : AuthStatus.NOT_AUTHENTICATED,
+                    "db source=" + source
+                            + " logged=" + account.isLogged()
+                            + " hasSession=" + account.isHasSession()
+                            + " sessionEnabled=" + settings.getSession().isEnabled()
+                            + " ageMs=" + age
+                            + " timeoutMinutes=" + settings.getSession().getTimeoutMinutes()
+                            + " sessionEligible=" + sessionEligible
+                            + " cacheHit=" + cacheHit
+                            + " cacheStored=" + authenticated,
+                    null
             );
         } catch (IllegalStateException exception) {
-            pluginLogger.warning("Failed to read login state for " + player.getUsername() + ": " + exception.getMessage());
+            pluginLogger.warning(
+                    "Failed to read login state for " + player.getUsername() + ": " + exception.getMessage()
+            );
             if (cacheHit) {
-                return new AuthDecision(true, AuthStatus.AUTHENTICATED, "db-error-cache-fallback source=" + source, null);
+                return new AuthDecision(true, AuthStatus.AUTHENTICATED, "db-error-cache-fallback source=" + source,
+                        null
+                );
             }
-            return new AuthDecision(false, AuthStatus.DB_ERROR, "db-error source=" + source + " message=" + exception.getMessage(), null);
+            return new AuthDecision(false, AuthStatus.DB_ERROR,
+                    "db-error source=" + source + " message=" + exception.getMessage(), null
+            );
         }
     }
 
@@ -210,9 +221,11 @@ public final class ProxyRestrictionManagerImpl implements IProxyRestrictionManag
             return;
         }
         pluginLogger.warning("Player `" + player.getUsername() + "` was not found in table `"
-            + settings.getDatabase().table()
-            + "` during " + source
-            + ". If this player should already be registered, check MythicLoginVelocity database host/port/name/table settings.");
+                + settings.getDatabase().table()
+                + "` during " + source
+                +
+                ". If this player should already be registered, check MythicLoginVelocity database host/port/name/table settings."
+        );
     }
 
     private boolean shouldHandleRestrictions(Player player) {
@@ -239,7 +252,12 @@ public final class ProxyRestrictionManagerImpl implements IProxyRestrictionManag
         private final String reason;
         private final String correctRealName;
 
-        private AuthDecision(boolean authenticated, AuthStatus status, String reason, String correctRealName) {
+        private AuthDecision(
+                boolean authenticated,
+                AuthStatus status,
+                String reason,
+                String correctRealName
+        ) {
             this.authenticated = authenticated;
             this.status = status;
             this.reason = reason;

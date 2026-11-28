@@ -69,7 +69,9 @@ class AuthServiceCaseMismatchTest {
             when(configManager.getSettings()).thenReturn(pluginSettings());
             when(dataManager.getExecutorService()).thenReturn(executorService);
             when(dataManager.getAccountRepository()).thenReturn(accountRepository);
-            when(messageService.get(MessageKey.AUTH_CASE_MISMATCH, "ShanguanLinG")).thenReturn("\u00A7cuse ShanguanLinG");
+            when(messageService.get(MessageKey.AUTH_CASE_MISMATCH, "ShanguanLinG")).thenReturn(
+                    "\u00A7cuse ShanguanLinG"
+            );
 
             Player player = mock(Player.class);
             when(player.getUniqueId()).thenReturn(UUID.randomUUID());
@@ -80,21 +82,22 @@ class AuthServiceCaseMismatchTest {
 
             when(accountRepository.findByExactPlayerName("shanguanling")).thenReturn(Optional.empty());
             when(accountRepository.findByPlayerNameIgnoreCase("shanguanling")).thenReturn(Optional.of(
-                new Account("shanguanling", "ShanguanLinG", "hash", "127.0.0.1", 1L, 1L, "127.0.0.1", false, false)
-            ));
+                            new Account("shanguanling", "ShanguanLinG", "hash", "127.0.0.1", 1L, 1L, "127.0.0.1", false, false)
+            )
+            );
 
             AuthService authService = new AuthService(
-                null,
-                pluginLogger,
-                configManager,
-                dataManager,
-                messageService,
-                new PasswordService(),
-                null,
-                authSessionManager,
-                null,
-                mock(AccountNotificationService.class),
-                mock(PremiumBridge.class)
+                    null,
+                    pluginLogger,
+                    configManager,
+                    dataManager,
+                    messageService,
+                    new PasswordService(),
+                    null,
+                    authSessionManager,
+                    null,
+                    mock(AccountNotificationService.class),
+                    mock(PremiumBridge.class)
             );
 
             String result = authService.register(player, "secret123", "secret123").join();
@@ -107,10 +110,10 @@ class AuthServiceCaseMismatchTest {
 
     private PluginSettings pluginSettings() {
         return new PluginSettings(
-            DatabaseSettings.postgresql("127.0.0.1", 5432, "mythiclogin", "postgres", "change-me", "accounts"),
-            new SessionSettings(true, 30),
-            new RestrictionSettings(Collections.singletonList("/login"), false, false, true, 60, 6, 32, true),
-            DisplaySettings.defaults()
+                DatabaseSettings.postgresql("127.0.0.1", 5432, "mythiclogin", "postgres", "change-me", "accounts"),
+                new SessionSettings(true, 30),
+                new RestrictionSettings(Collections.singletonList("/login"), false, false, true, 60, 6, 32, true),
+                DisplaySettings.defaults()
         );
     }
 }

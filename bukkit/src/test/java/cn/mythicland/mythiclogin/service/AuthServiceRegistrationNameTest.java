@@ -91,7 +91,9 @@ class AuthServiceRegistrationNameTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Player.", "Player-Name", " Player", "Player\n", "いいさん", "Ａlice", "玩家１", "名🙂", "、", ""})
+    @ValueSource(
+            strings = {"Player.", "Player-Name", " Player", "Player\n", "いいさん", "Ａlice", "玩家１", "名🙂", "、", ""}
+    )
     void invalidNameIsRejectedBeforeDatabaseAccess(String name) {
         assertEquals(this.messages.get(MessageKey.AUTH_REGISTER_NAME_INVALID), this.register(name));
         verifyNoInteractions(this.dataManager);
@@ -114,13 +116,16 @@ class AuthServiceRegistrationNameTest {
 
         BukkitScheduler scheduler = mock(BukkitScheduler.class);
         doAnswer(invocation -> {
-            invocation.<Runnable>getArgument(1).run();
-            return null;
-        }).when(scheduler).runTask(eq(this.plugin), any(Runnable.class));
+                    invocation.<Runnable>getArgument(1).run();
+                    return null;
+                }
+        ).when(scheduler).runTask(eq(this.plugin), any(Runnable.class));
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
 
-            assertEquals(this.authService.loginSuccessMessage(account), this.authService.login(player, PASSWORD).join());
+            assertEquals(this.authService.loginSuccessMessage(account),
+                    this.authService.login(player, PASSWORD).join()
+            );
             assertTrue(this.authService.isAuthenticated(player));
             verify(this.configManager, never()).nameModeration();
         }
@@ -168,9 +173,10 @@ class AuthServiceRegistrationNameTest {
         when(this.settings.premium()).thenReturn(PremiumSettings.disabled());
         BukkitScheduler scheduler = mock(BukkitScheduler.class);
         doAnswer(invocation -> {
-            invocation.<Runnable>getArgument(1).run();
-            return null;
-        }).when(scheduler).runTask(eq(this.plugin), any(Runnable.class));
+                    invocation.<Runnable>getArgument(1).run();
+                    return null;
+                }
+        ).when(scheduler).runTask(eq(this.plugin), any(Runnable.class));
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             this.authService.handleJoin(player);
@@ -196,9 +202,10 @@ class AuthServiceRegistrationNameTest {
         var authenticate = new AtomicReference<Runnable>();
         BukkitScheduler scheduler = mock(BukkitScheduler.class);
         doAnswer(call -> {
-            authenticate.set(call.getArgument(1));
-            return null;
-        }).when(scheduler).runTask(eq(this.plugin), any(Runnable.class));
+                    authenticate.set(call.getArgument(1));
+                    return null;
+                }
+        ).when(scheduler).runTask(eq(this.plugin), any(Runnable.class));
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             var registration = this.authService.register(player, PASSWORD, PASSWORD);
@@ -290,9 +297,10 @@ class AuthServiceRegistrationNameTest {
     private void runDatabaseTasksInline() {
         ExecutorService executor = mock(ExecutorService.class);
         doAnswer(invocation -> {
-            invocation.<Runnable>getArgument(0).run();
-            return null;
-        }).when(executor).execute(any(Runnable.class));
+                    invocation.<Runnable>getArgument(0).run();
+                    return null;
+                }
+        ).when(executor).execute(any(Runnable.class));
         when(this.dataManager.getExecutorService()).thenReturn(executor);
     }
 }

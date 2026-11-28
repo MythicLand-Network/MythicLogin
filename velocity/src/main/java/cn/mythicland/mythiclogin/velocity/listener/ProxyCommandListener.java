@@ -47,7 +47,8 @@ public final class ProxyCommandListener {
 
     @Subscribe
     public void onTabComplete(TabCompleteEvent event) {
-        List<String> filtered = proxyRestrictionManager.filterSuggestions(event.getPlayer(), new ArrayList<>(event.getSuggestions()));
+        List<String> filtered =
+                proxyRestrictionManager.filterSuggestions(event.getPlayer(), new ArrayList<>(event.getSuggestions()));
         event.getSuggestions().clear();
         event.getSuggestions().addAll(filtered);
     }

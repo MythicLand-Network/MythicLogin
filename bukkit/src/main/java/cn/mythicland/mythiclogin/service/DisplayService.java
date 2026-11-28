@@ -65,7 +65,8 @@ public final class DisplayService {
         long remainingMillis = Math.max(0L, deadlineMillis - System.currentTimeMillis());
         int seconds = (int) Math.ceil(remainingMillis / 1000.0D);
 
-        String text = state == AuthState.UNREGISTERED ? settings.getActionBarRegisterText() : settings.getActionBarLoginText();
+        String text = state == AuthState.UNREGISTERED ? settings.getActionBarRegisterText() :
+                settings.getActionBarLoginText();
         packetDisplayAdapter.sendActionBar(player, messageService.format(text, seconds));
         renderCountdownTitle(player, state, settings, player.getName(), seconds);
     }
@@ -73,26 +74,27 @@ public final class DisplayService {
     public void showSuccessTitle(Player player, AuthState previousState) {
         DisplaySettings settings = configManager.getSettings().display();
         String title = previousState == AuthState.UNREGISTERED ? settings.getRegisterTitle() : settings.getLoginTitle();
-        String subtitle = previousState == AuthState.UNREGISTERED ? settings.getRegisterSubtitle() : settings.getLoginSubtitle();
+        String subtitle =
+                previousState == AuthState.UNREGISTERED ? settings.getRegisterSubtitle() : settings.getLoginSubtitle();
         packetDisplayAdapter.sendTitle(
-            player,
-            messageService.format(title, player.getName()),
-            messageService.format(subtitle, player.getName()),
-            settings.getTitleFadeIn(),
-            settings.getTitleStay(),
-            settings.getTitleFadeOut()
+                player,
+                messageService.format(title, player.getName()),
+                messageService.format(subtitle, player.getName()),
+                settings.getTitleFadeIn(),
+                settings.getTitleStay(),
+                settings.getTitleFadeOut()
         );
     }
 
     public void showAutoLoginTitle(Player player) {
         DisplaySettings settings = configManager.getSettings().display();
         packetDisplayAdapter.sendTitle(
-            player,
-            messageService.format(settings.getAutoLoginTitle(), player.getName()),
-            messageService.format(settings.getAutoLoginSubtitle(), player.getName()),
-            settings.getTitleFadeIn(),
-            settings.getTitleStay(),
-            settings.getTitleFadeOut()
+                player,
+                messageService.format(settings.getAutoLoginTitle(), player.getName()),
+                messageService.format(settings.getAutoLoginSubtitle(), player.getName()),
+                settings.getTitleFadeIn(),
+                settings.getTitleStay(),
+                settings.getTitleFadeOut()
         );
     }
 
@@ -120,7 +122,8 @@ public final class DisplayService {
         clear(player);
         DisplaySettings settings = configManager.getSettings().display();
         packetDisplayAdapter.sendTitle(player, messageService.format(title), messageService.format(subtitle),
-                settings.getTitleFadeIn(), settings.getTitleStay(), settings.getTitleFadeOut());
+                settings.getTitleFadeIn(), settings.getTitleStay(), settings.getTitleFadeOut()
+        );
     }
 
     public void showPasswordFailureTitle(Player player) {
@@ -129,18 +132,19 @@ public final class DisplayService {
         packetDisplayAdapter.sendTitle(player,
                 messageService.format(settings.getLoginFailureTitle(), player.getName()),
                 messageService.format(settings.getLoginFailureSubtitle(), player.getName()),
-                settings.getLoginFailureFadeIn(), settings.getLoginFailureStay(), settings.getLoginFailureFadeOut());
+                settings.getLoginFailureFadeIn(), settings.getLoginFailureStay(), settings.getLoginFailureFadeOut()
+        );
     }
 
     public void showLoginFailureTitle(Player player) {
         DisplaySettings settings = configManager.getSettings().display();
         packetDisplayAdapter.sendTitle(
-            player,
-            messageService.format(settings.getLoginFailureTitle(), player.getName()),
-            messageService.format(settings.getLoginFailureSubtitle(), player.getName()),
-            settings.getLoginFailureFadeIn(),
-            settings.getLoginFailureStay(),
-            settings.getLoginFailureFadeOut()
+                player,
+                messageService.format(settings.getLoginFailureTitle(), player.getName()),
+                messageService.format(settings.getLoginFailureSubtitle(), player.getName()),
+                settings.getLoginFailureFadeIn(),
+                settings.getLoginFailureStay(),
+                settings.getLoginFailureFadeOut()
         );
         long restoreDelayTicks = Math.max(1L, settings.getLoginFailureRestoreDelayTicks());
         long restoreAt = System.currentTimeMillis() + restoreDelayTicks * 50L;
@@ -149,15 +153,19 @@ public final class DisplayService {
         if (previous != null) {
             previous.cancel();
         }
-        BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            failureRestoreTasks.remove(player.getUniqueId());
-            failureTitleUntil.remove(player.getUniqueId());
-            countdownTitles.remove(player.getUniqueId());
-            nextCountdownSubtitleAt.remove(player.getUniqueId());
-            if (player.isOnline()) {
-                restoreLoginPrompt(player);
-            }
-        }, restoreDelayTicks);
+        BukkitTask task = Bukkit.getScheduler().runTaskLater(
+                plugin,
+                () -> {
+                    failureRestoreTasks.remove(player.getUniqueId());
+                    failureTitleUntil.remove(player.getUniqueId());
+                    countdownTitles.remove(player.getUniqueId());
+                    nextCountdownSubtitleAt.remove(player.getUniqueId());
+                    if (player.isOnline()) {
+                        restoreLoginPrompt(player);
+                    }
+                },
+                restoreDelayTicks
+        );
         failureRestoreTasks.put(player.getUniqueId(), task);
     }
 
@@ -165,7 +173,9 @@ public final class DisplayService {
         DisplaySettings settings = configManager.getSettings().display();
         String title = messageService.format(settings.getCountdownLoginTitle(), player.getName());
         String subtitle = messageService.format(settings.getCountdownLoginSubtitle(), player.getName());
-        packetDisplayAdapter.sendTitleTimes(player, PERSISTENT_TITLE_FADE_IN, PERSISTENT_TITLE_STAY, PERSISTENT_TITLE_FADE_OUT);
+        packetDisplayAdapter.sendTitleTimes(player, PERSISTENT_TITLE_FADE_IN, PERSISTENT_TITLE_STAY,
+                PERSISTENT_TITLE_FADE_OUT
+        );
         packetDisplayAdapter.sendTitleText(player, title);
         packetDisplayAdapter.sendSubtitleText(player, subtitle);
         long now = System.currentTimeMillis();
@@ -174,7 +184,13 @@ public final class DisplayService {
         countdownTitles.put(player.getUniqueId(), new CountdownTitleState(title, subtitle, true));
     }
 
-    private void renderCountdownTitle(Player player, AuthState state, DisplaySettings settings, String playerName, int seconds) {
+    private void renderCountdownTitle(
+            Player player,
+            AuthState state,
+            DisplaySettings settings,
+            String playerName,
+            int seconds
+    ) {
         long blockedUntil = failureTitleUntil.getOrDefault(player.getUniqueId(), 0L);
         if (System.currentTimeMillis() < blockedUntil) {
             return;
@@ -183,8 +199,10 @@ public final class DisplayService {
         long nextSubtitleAt = nextCountdownSubtitleAt.getOrDefault(player.getUniqueId(), 0L);
         boolean shouldSendSubtitle = now >= nextSubtitleAt;
         CountdownTitleState previous = countdownTitles.get(player.getUniqueId());
-        String title = state == AuthState.UNREGISTERED ? settings.getCountdownRegisterTitle() : settings.getCountdownLoginTitle();
-        String subtitle = state == AuthState.UNREGISTERED ? settings.getCountdownRegisterSubtitle() : settings.getCountdownLoginSubtitle();
+        String title = state == AuthState.UNREGISTERED ? settings.getCountdownRegisterTitle() :
+                settings.getCountdownLoginTitle();
+        String subtitle = state == AuthState.UNREGISTERED ? settings.getCountdownRegisterSubtitle() :
+                settings.getCountdownLoginSubtitle();
         String renderedTitle = messageService.format(title, seconds, playerName);
         String renderedSubtitle = messageService.format(subtitle, seconds, playerName);
         boolean shouldSendTitle = previous == null || !renderedTitle.equals(previous.title) || !previous.persistent;
@@ -193,7 +211,9 @@ public final class DisplayService {
         }
 
         if (shouldSendTitle) {
-            packetDisplayAdapter.sendTitleTimes(player, PERSISTENT_TITLE_FADE_IN, PERSISTENT_TITLE_STAY, PERSISTENT_TITLE_FADE_OUT);
+            packetDisplayAdapter.sendTitleTimes(player, PERSISTENT_TITLE_FADE_IN, PERSISTENT_TITLE_STAY,
+                    PERSISTENT_TITLE_FADE_OUT
+            );
             packetDisplayAdapter.sendTitleText(player, renderedTitle);
         }
         if (shouldSendSubtitle) {

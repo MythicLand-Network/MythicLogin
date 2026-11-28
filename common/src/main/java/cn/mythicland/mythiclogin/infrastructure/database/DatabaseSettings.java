@@ -131,6 +131,8 @@ public final class DatabaseSettings {
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.mode, this.sqliteFile, this.host, this.port, this.name, this.username, this.password, this.table);
+        return Objects.hash(this.mode, this.sqliteFile, this.host, this.port, this.name, this.username, this.password,
+                this.table
+        );
     }
 }

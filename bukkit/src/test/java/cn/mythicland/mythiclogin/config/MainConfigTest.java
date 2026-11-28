@@ -51,11 +51,12 @@ class MainConfigTest {
                     invocation -> MainConfigTest.class.getClassLoader().getResourceAsStream("config.yml")
             );
             doAnswer(invocation -> {
-                try (var resource = MainConfigTest.class.getClassLoader().getResourceAsStream("config.yml")) {
-                    Files.copy(resource, file);
-                }
-                return null;
-            }).when(plugin).saveResource("config.yml", false);
+                        try (var resource = MainConfigTest.class.getClassLoader().getResourceAsStream("config.yml")) {
+                            Files.copy(resource, file);
+                        }
+                        return null;
+                    }
+            ).when(plugin).saveResource("config.yml", false);
 
             MainConfig config = new MainConfig(plugin);
             String secret = config.getSettings().premium().sharedSecret();
@@ -70,7 +71,9 @@ class MainConfigTest {
     @Test
     void shouldPreserveConfiguredSecret(@TempDir Path tempDir) throws Exception {
         String secret = "abcdefghijklmnopqrstuvwxyz0123456789";
-        Files.writeString(tempDir.resolve("config.yml"), "premium:\n  enabled: true\n  shared-secret: " + secret + "\n");
+        Files.writeString(tempDir.resolve("config.yml"),
+                "premium:\n  enabled: true\n  shared-secret: " + secret + "\n"
+        );
         JavaPlugin plugin = mock(JavaPlugin.class);
         when(plugin.getDataFolder()).thenReturn(tempDir.toFile());
         when(plugin.getResource("config.yml")).thenAnswer(

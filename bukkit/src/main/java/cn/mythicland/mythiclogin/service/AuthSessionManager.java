@@ -22,7 +22,12 @@ public final class AuthSessionManager {
         sessions.putIfAbsent(player.getUniqueId(), SessionContext.loading());
     }
 
-    public void setPending(Player player, AuthState state, Account account, int timeoutSeconds) {
+    public void setPending(
+            Player player,
+            AuthState state,
+            Account account,
+            int timeoutSeconds
+    ) {
         long deadlineMillis = System.currentTimeMillis() + timeoutSeconds * 1000L;
         sessions.put(player.getUniqueId(), new SessionContext(state, account, deadlineMillis));
     }
@@ -32,13 +37,21 @@ public final class AuthSessionManager {
     }
 
     public void replaceAccount(Player player, Account account) {
-        sessions.computeIfPresent(player.getUniqueId(), (ignored, context) ->
-                new SessionContext(context.state, account, context.deadlineMillis));
+        sessions.computeIfPresent(
+                player.getUniqueId(),
+                (ignored, context) ->
+                        new SessionContext(context.state, account, context.deadlineMillis)
+        );
     }
 
     public void extendDeadline(Player player, long deadlineMillis) {
-        sessions.computeIfPresent(player.getUniqueId(), (ignored, context) ->
-                new SessionContext(context.state, context.account, Math.max(context.deadlineMillis, deadlineMillis)));
+        sessions.computeIfPresent(
+                player.getUniqueId(),
+                (ignored, context) ->
+                        new SessionContext(context.state, context.account,
+                                Math.max(context.deadlineMillis, deadlineMillis)
+                        )
+        );
     }
 
     public SessionContext remove(Player player) {

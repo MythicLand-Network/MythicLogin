@@ -18,7 +18,8 @@ import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 
 @InjectComponent
 public final class ProxySessionListener {
-    public static final MinecraftChannelIdentifier AUTH_STATE_CHANNEL = MinecraftChannelIdentifier.from(AuthStateChannel.CHANNEL);
+    public static final MinecraftChannelIdentifier AUTH_STATE_CHANNEL =
+            MinecraftChannelIdentifier.from(AuthStateChannel.CHANNEL);
 
     private final IProxyRestrictionManager proxyRestrictionManager;
     private final PluginSettings settings;
@@ -44,10 +45,11 @@ public final class ProxySessionListener {
     @Subscribe
     public void onServerPostConnect(ServerPostConnectEvent event) {
         event.getPlayer().getCurrentServer().ifPresent(connection -> {
-            if (isLoginServer(connection.getServerInfo().getName())) {
-                connection.sendPluginMessage(AUTH_STATE_CHANNEL, new byte[]{AuthStateChannel.QUERY});
-            }
-        });
+                    if (isLoginServer(connection.getServerInfo().getName())) {
+                        connection.sendPluginMessage(AUTH_STATE_CHANNEL, new byte[]{AuthStateChannel.QUERY});
+                    }
+                }
+        );
     }
 
     @Subscribe(order = PostOrder.FIRST)
@@ -60,7 +62,8 @@ public final class ProxySessionListener {
         String server = connection.getServerInfo().getName();
         if (!isLoginServer(server)) return;
         byte[] data = event.getData();
-        if (data.length != 1 || (data[0] != AuthStateChannel.AUTHENTICATED && data[0] != AuthStateChannel.UNAUTHENTICATED)) return;
+        if (data.length != 1 ||
+                (data[0] != AuthStateChannel.AUTHENTICATED && data[0] != AuthStateChannel.UNAUTHENTICATED)) return;
         proxyRestrictionManager.setTransferAuthenticated(player, data[0] == AuthStateChannel.AUTHENTICATED);
     }
 

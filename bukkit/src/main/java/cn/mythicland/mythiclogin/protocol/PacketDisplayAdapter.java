@@ -32,7 +32,14 @@ public final class PacketDisplayAdapter {
         sendPacket(player, packet);
     }
 
-    public void sendTitle(Player player, String title, String subtitle, int fadeIn, int stay, int fadeOut) {
+    public void sendTitle(
+            Player player,
+            String title,
+            String subtitle,
+            int fadeIn,
+            int stay,
+            int fadeOut
+    ) {
         boolean blankTitle = title == null || title.trim().isEmpty();
         boolean blankSubtitle = subtitle == null || subtitle.trim().isEmpty();
         if (blankTitle && blankSubtitle) return;

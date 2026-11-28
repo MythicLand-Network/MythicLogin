@@ -6,5 +6,6 @@ public final class AuthStateChannel {
     public static final byte UNAUTHENTICATED = 0;
     public static final byte QUERY = 2;
 
-    private AuthStateChannel() {}
+    private AuthStateChannel() {
+    }
 }

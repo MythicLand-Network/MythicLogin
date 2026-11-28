@@ -18,8 +18,11 @@ public final class ResendEmailGateway implements EmailGateway {
     private final ResendSender resendSender;
 
     public ResendEmailGateway(ConfigManager configManager) {
-        this(configManager, (settings, options, requestOptions) ->
-                new Resend(settings.apiKey()).emails().send(options, requestOptions));
+        this(
+                configManager,
+                (settings, options, requestOptions) ->
+                        new Resend(settings.apiKey()).emails().send(options, requestOptions)
+        );
     }
 
     ResendEmailGateway(ConfigManager configManager, ResendSender resendSender) {
@@ -134,11 +137,11 @@ public final class ResendEmailGateway implements EmailGateway {
     private String notificationHtml(AccountNotificationEmail email) {
         String detail = email.type() == AccountNotificationType.PASSWORD_CHANGED
                 ? "<p>您的 MythicLand Network 账号密码已成功修改。</p>"
-                + "<p>如为本人操作, 无需进行其他处理。如非本人操作, 请尽快进入服务器使用 "
-                + "<strong>/fp</strong> 重置密码, 并联系服务器管理员。</p>"
+                  + "<p>如为本人操作, 无需进行其他处理。如非本人操作, 请尽快进入服务器使用 "
+                  + "<strong>/fp</strong> 重置密码, 并联系服务器管理员。</p>"
                 : "<p>您的 MythicLand Network 账号已成功更换绑定邮箱, "
-                + "此邮箱将不再接收验证码及安全通知。</p>"
-                + "<p>如非本人操作, 请尽快联系服务器管理员。</p>";
+                  + "此邮箱将不再接收验证码及安全通知。</p>"
+                  + "<p>如非本人操作, 请尽快联系服务器管理员。</p>";
         return "<div style=\"max-width:560px;margin:0 auto;padding:32px;"
                 + "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;"
                 + "color:#1f2937;line-height:1.7\">"

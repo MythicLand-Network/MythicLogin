@@ -83,19 +83,25 @@ public final class RestrictionService {
     private void startRestrictionWarmup(Player player) {
         UUID uniqueId = player.getUniqueId();
         cancelRestrictionWarmup(uniqueId);
-        BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, new Runnable() {
-            private int remainingRuns = 5;
+        BukkitTask task = Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                new Runnable() {
+                    private int remainingRuns = 5;
 
-            @Override
-            public void run() {
-                Player onlinePlayer = Bukkit.getPlayer(uniqueId);
-                if (onlinePlayer == null || !onlinePlayer.isOnline() || !authSessionManager.shouldRestrict(onlinePlayer) || remainingRuns-- <= 0) {
-                    cancelRestrictionWarmup(uniqueId);
-                    return;
-                }
-                applyRestrictionAttributes(onlinePlayer, true);
-            }
-        }, 1L, 1L);
+                    @Override
+                    public void run() {
+                        Player onlinePlayer = Bukkit.getPlayer(uniqueId);
+                        if (onlinePlayer == null || !onlinePlayer.isOnline() ||
+                                !authSessionManager.shouldRestrict(onlinePlayer) || remainingRuns-- <= 0) {
+                            cancelRestrictionWarmup(uniqueId);
+                            return;
+                        }
+                        applyRestrictionAttributes(onlinePlayer, true);
+                    }
+                },
+                1L,
+                1L
+        );
         restrictionWarmups.put(uniqueId, task);
     }
 
@@ -117,7 +123,9 @@ public final class RestrictionService {
 
         if (forcePotionRefresh || findPotionEffect(player, PotionEffectType.BLINDNESS) == null) {
             clearRestrictionEffects(player, PotionEffectType.BLINDNESS);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, Integer.MAX_VALUE, 0, false, false), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, Integer.MAX_VALUE, 0, false, false),
+                    true
+            );
         }
         if (forcePotionRefresh || findPotionEffect(player, PotionEffectType.JUMP) == null) {
             clearRestrictionEffects(player, PotionEffectType.JUMP);

@@ -116,7 +116,12 @@ public final class VerificationCodeService {
         }
     }
 
-    public record Challenge(VerificationKey key, String code, PendingVerification pending, long generation) {
+    public record Challenge(
+            VerificationKey key,
+            String code,
+            PendingVerification pending,
+            long generation
+    ) {
         public long expiresAtMillis() {
             return pending.expiresAtMillis();
         }

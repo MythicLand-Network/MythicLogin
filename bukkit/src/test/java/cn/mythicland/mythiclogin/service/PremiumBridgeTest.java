@@ -34,7 +34,8 @@ class PremiumBridgeTest {
             assertFalse(result.isDone());
             PremiumMessage query = fixture.outgoing();
             PremiumMessage response = new PremiumMessage(PremiumMessage.Type.OFFLINE, query.nonce(), query.playerName(),
-                    query.gameUuid(), null, true, 0, "");
+                    query.gameUuid(), null, true, 0, ""
+            );
             byte[] bytes = PremiumProtocol.encode(response, fixture.settings);
             fixture.bridge.onPluginMessageReceived(PremiumProtocol.CHANNEL, fixture.player, bytes);
             assertEquals(response, result.join());
@@ -61,23 +62,29 @@ class PremiumBridgeTest {
         fixture.sessions.authenticate(fixture.player, account);
         try (MockedStatic<Bukkit> ignored = fixture.scheduler()) {
             PremiumMessage shortPassword = new PremiumMessage(PremiumMessage.Type.UNBIND_CHECK, UUID.randomUUID(),
-                    "Tester", fixture.player.getUniqueId(), null, false, 0, "3");
+                    "Tester", fixture.player.getUniqueId(), null, false, 0, "3"
+            );
             fixture.bridge.onPluginMessageReceived(PremiumProtocol.CHANNEL, fixture.player,
-                    PremiumProtocol.encode(shortPassword, fixture.settings));
+                    PremiumProtocol.encode(shortPassword, fixture.settings)
+            );
             verify(fixture.displays).showPremiumUnbindFailureTitle(eq(fixture.player), contains("4 到 26"));
             verify(fixture.player, never()).sendPluginMessage(any(), anyString(), any(byte[].class));
 
             PremiumMessage check = new PremiumMessage(PremiumMessage.Type.UNBIND_CHECK, UUID.randomUUID(),
-                    "Tester", fixture.player.getUniqueId(), null, false, 0, "12");
+                    "Tester", fixture.player.getUniqueId(), null, false, 0, "12"
+            );
             fixture.bridge.onPluginMessageReceived(PremiumProtocol.CHANNEL, fixture.player,
-                    PremiumProtocol.encode(check, fixture.settings));
+                    PremiumProtocol.encode(check, fixture.settings)
+            );
             PremiumMessage request = fixture.outgoing();
             assertEquals(PremiumMessage.Type.UNBIND_REQUEST, request.type());
             assertEquals(check.nonce(), request.nonce());
             PremiumMessage response = new PremiumMessage(PremiumMessage.Type.UNBOUND, request.nonce(),
-                    "Tester", fixture.player.getUniqueId(), null, false, 0, "new-password-hash");
+                    "Tester", fixture.player.getUniqueId(), null, false, 0, "new-password-hash"
+            );
             fixture.bridge.onPluginMessageReceived(PremiumProtocol.CHANNEL, fixture.player,
-                    PremiumProtocol.encode(response, fixture.settings));
+                    PremiumProtocol.encode(response, fixture.settings)
+            );
 
             assertTrue(fixture.sessions.isAuthenticated(fixture.player));
             Account updated = fixture.sessions.getSession(fixture.player).getAccount();
@@ -91,9 +98,11 @@ class PremiumBridgeTest {
     void unbindingCannotRunBeforeAuthentication() {
         Fixture fixture = new Fixture();
         PremiumMessage check = new PremiumMessage(PremiumMessage.Type.UNBIND_CHECK, UUID.randomUUID(),
-                "Tester", fixture.player.getUniqueId(), null, false, 0, "12");
+                "Tester", fixture.player.getUniqueId(), null, false, 0, "12"
+        );
         fixture.bridge.onPluginMessageReceived(PremiumProtocol.CHANNEL, fixture.player,
-                PremiumProtocol.encode(check, fixture.settings));
+                PremiumProtocol.encode(check, fixture.settings)
+        );
         verify(fixture.displays).showPremiumUnbindFailureTitle(fixture.player, "请先通过正版认证登录账号。");
         verify(fixture.player, never()).sendPluginMessage(any(), anyString(), any(byte[].class));
     }
@@ -122,7 +131,9 @@ class PremiumBridgeTest {
             RestrictionSettings restrictions = mock(RestrictionSettings.class);
             when(restrictions.getMinPasswordLength()).thenReturn(4);
             when(restrictions.getMaxPasswordLength()).thenReturn(26);
-            when(config.getSettings()).thenReturn(new PluginSettings(null, null, restrictions, DisplaySettings.defaults(), settings));
+            when(config.getSettings()).thenReturn(
+                    new PluginSettings(null, null, restrictions, DisplaySettings.defaults(), settings)
+            );
             when(player.getUniqueId()).thenReturn(UUID.randomUUID());
             when(player.getName()).thenReturn("Tester");
             when(player.isOnline()).thenReturn(true);
@@ -134,9 +145,10 @@ class PremiumBridgeTest {
             BukkitScheduler scheduler = mock(BukkitScheduler.class);
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             when(scheduler.runTaskLater(eq(plugin), any(Runnable.class), anyLong())).thenAnswer(invocation -> {
-                tasks.put(invocation.getArgument(2), invocation.getArgument(1));
-                return null;
-            });
+                        tasks.put(invocation.getArgument(2), invocation.getArgument(1));
+                        return null;
+                    }
+            );
             return bukkit;
         }
 

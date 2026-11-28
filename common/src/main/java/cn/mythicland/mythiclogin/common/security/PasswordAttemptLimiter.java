@@ -32,9 +32,11 @@ public final class PasswordAttemptLimiter {
         String source = address == null ? "" : address;
         Window accountWindow = currentWindow(accounts, name, now);
         Window addressWindow = currentWindow(addresses, source, now);
-        if (inFlight >= MAX_IN_FLIGHT || accountWindow != null && (accountWindow.inFlight || accountWindow.attempts >= ACCOUNT_LIMIT)
+        if (inFlight >= MAX_IN_FLIGHT ||
+                accountWindow != null && (accountWindow.inFlight || accountWindow.attempts >= ACCOUNT_LIMIT)
                 || addressWindow != null && addressWindow.attempts >= ADDRESS_LIMIT) return false;
-        if (accountWindow == null && !hasCapacity(accounts, now) || addressWindow == null && !hasCapacity(addresses, now)) return false;
+        if (accountWindow == null && !hasCapacity(accounts, now) ||
+                addressWindow == null && !hasCapacity(addresses, now)) return false;
         if (accountWindow == null) {
             accountWindow = new Window(now);
             accounts.put(name, accountWindow);

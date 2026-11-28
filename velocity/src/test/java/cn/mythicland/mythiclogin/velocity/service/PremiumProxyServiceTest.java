@@ -116,7 +116,9 @@ class PremiumProxyServiceTest {
 
     @Test
     void boundPremiumIdentityIsVerifiedWhileGameUuidRemainsOffline() {
-        when(repository.findByPlayerNameIgnoreCase(NAME)).thenReturn(Optional.of(account().withPremiumUuid(officialUuid)));
+        when(repository.findByPlayerNameIgnoreCase(NAME)).thenReturn(
+                Optional.of(account().withPremiumUuid(officialUuid))
+        );
         assertTrue(preLogin().getResult().isOnlineModeAllowed());
         LoginEvent login = finish(true, officialUuid);
         assertTrue(login.getResult().isAllowed());
@@ -132,7 +134,9 @@ class PremiumProxyServiceTest {
     @Test
     void profileIdentityIsNormalizedBeforeSkinListenersAndPreservesTextures() throws Exception {
         when(repository.findByPlayerNameIgnoreCase(NAME)).thenReturn(Optional.of(account()
-                .withPremiumUuid(officialUuid)));
+                        .withPremiumUuid(officialUuid)
+        )
+        );
         preLogin();
         var textures = List.of(new GameProfile.Property("textures", "selected-skin", "signature"));
         var event = new GameProfileRequestEvent(connection, new GameProfile(officialUuid, NAME, textures), true);
@@ -155,17 +159,23 @@ class PremiumProxyServiceTest {
 
     @Test
     void rejectsOfflineAndWrongOfficialIdentityForBoundAccount() {
-        when(repository.findByPlayerNameIgnoreCase(NAME)).thenReturn(Optional.of(account().withPremiumUuid(officialUuid)));
+        when(repository.findByPlayerNameIgnoreCase(NAME)).thenReturn(
+                Optional.of(account().withPremiumUuid(officialUuid))
+        );
         preLogin();
         assertFalse(finish(false, MinecraftProfiles.offlineUuid(NAME)).getResult().isAllowed());
-        service = new PremiumProxyService(new PluginSettings(null, null, null, null, premium), repository, proxy, profiles, logger);
+        service = new PremiumProxyService(new PluginSettings(null, null, null, null, premium), repository, proxy,
+                profiles, logger
+        );
         preLogin();
         assertFalse(finish(true, UUID.randomUUID()).getResult().isAllowed());
     }
 
     @Test
     void refusesPremiumBindingChangedDuringHandshake() {
-        when(repository.findByPlayerNameIgnoreCase(NAME)).thenReturn(Optional.of(account().withPremiumUuid(officialUuid)));
+        when(repository.findByPlayerNameIgnoreCase(NAME)).thenReturn(
+                Optional.of(account().withPremiumUuid(officialUuid))
+        );
         preLogin();
         when(repository.findByPlayerNameIgnoreCase(NAME)).thenReturn(Optional.of(account()));
         assertFalse(finish(true, officialUuid).getResult().isAllowed());
@@ -286,11 +296,14 @@ class PremiumProxyServiceTest {
 
     private void approveUnbinding(PremiumMessage check) {
         PremiumMessage request = new PremiumMessage(
-                PremiumMessage.Type.UNBIND_REQUEST, check.nonce(), NAME, player.getUniqueId(), null, false, 0, check.detail()
+                PremiumMessage.Type.UNBIND_REQUEST, check.nonce(), NAME, player.getUniqueId(), null, false, 0,
+                check.detail()
         );
         run(service.onMessage(new PluginMessageEvent(
-                server, player, PremiumProxyService.CHANNEL, PremiumProtocol.encode(request, premium)
-        )));
+                                server, player, PremiumProxyService.CHANNEL, PremiumProtocol.encode(request, premium)
+        )
+        )
+        );
     }
 
     @ParameterizedTest
@@ -308,8 +321,13 @@ class PremiumProxyServiceTest {
         PremiumMessage proof = lastResponse();
         assertEquals(PremiumMessage.Type.BIND_CHECK, proof.type());
         PremiumMessage request = new PremiumMessage(PremiumMessage.Type.BIND_REQUEST, proof.nonce(), NAME,
-                player.getUniqueId(), null, false, proof.registerDate(), proof.detail());
-        run(service.onMessage(new PluginMessageEvent(server, player, PremiumProxyService.CHANNEL, PremiumProtocol.encode(request, premium))));
+                player.getUniqueId(), null, false, proof.registerDate(), proof.detail()
+        );
+        run(service.onMessage(new PluginMessageEvent(server, player, PremiumProxyService.CHANNEL,
+                                PremiumProtocol.encode(request, premium)
+        )
+        )
+        );
         assertEquals(PremiumMessage.Type.BIND_ACCEPTED, lastResponse().type());
         verify(repository, never()).bindPremium(any(), any());
         when(connection.isActive()).thenReturn(false);
@@ -320,7 +338,8 @@ class PremiumProxyServiceTest {
         PreLoginEvent event = new PreLoginEvent(reconnect, NAME);
         run(service.onPreLogin(event));
         assertTrue(event.getResult().isOnlineModeAllowed());
-        GameProfileRequestEvent profile = new GameProfileRequestEvent(reconnect, new GameProfile(officialUuid, NAME, List.of()), true);
+        GameProfileRequestEvent profile =
+                new GameProfileRequestEvent(reconnect, new GameProfile(officialUuid, NAME, List.of()), true);
         service.onProfile(profile);
         when(player.isOnlineMode()).thenReturn(true);
         when(repository.bindPremium(offline, officialUuid)).thenReturn(accountUnchanged);
@@ -337,7 +356,8 @@ class PremiumProxyServiceTest {
 
     private Account account() {
         return new Account("tester", NAME, new PasswordHashes().hashWithSalt("original-password", "0123456789abcdef"),
-                null, 0, 1, null, false, false);
+                null, 0, 1, null, false, false
+        );
     }
 
     private PreLoginEvent preLogin() {
@@ -347,7 +367,8 @@ class PremiumProxyServiceTest {
     }
 
     private LoginEvent finish(boolean online, UUID uuid) {
-        GameProfileRequestEvent profile = new GameProfileRequestEvent(connection, new GameProfile(uuid, NAME, List.of()), online);
+        GameProfileRequestEvent profile =
+                new GameProfileRequestEvent(connection, new GameProfile(uuid, NAME, List.of()), online);
         service.onProfile(profile);
         assertEquals(MinecraftProfiles.offlineUuid(NAME), profile.getGameProfile().getId());
         when(player.isOnlineMode()).thenReturn(online);
@@ -357,8 +378,13 @@ class PremiumProxyServiceTest {
     }
 
     private PremiumMessage query(UUID nonce) {
-        PremiumMessage request = new PremiumMessage(PremiumMessage.Type.QUERY, nonce, NAME, player.getUniqueId(), null, false, 0, "");
-        run(service.onMessage(new PluginMessageEvent(server, player, PremiumProxyService.CHANNEL, PremiumProtocol.encode(request, premium))));
+        PremiumMessage request =
+                new PremiumMessage(PremiumMessage.Type.QUERY, nonce, NAME, player.getUniqueId(), null, false, 0, "");
+        run(service.onMessage(new PluginMessageEvent(server, player, PremiumProxyService.CHANNEL,
+                                PremiumProtocol.encode(request, premium)
+        )
+        )
+        );
         return lastResponse();
     }
 

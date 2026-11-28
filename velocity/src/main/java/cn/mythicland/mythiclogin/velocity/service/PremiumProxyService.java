@@ -72,37 +72,41 @@ public final class PremiumProxyService {
     public EventTask onPreLogin(PreLoginEvent event) {
         if (!settings.getPremium().enabled() || !event.getResult().isAllowed()) return null;
         return EventTask.async(() -> {
-            String name = event.getUsername();
-            String key = normalize(name);
-            Attempt attempt = new Attempt(event.getConnection(), name);
-            try {
-                attempts.entrySet().removeIf(entry -> !entry.getValue().connection.isActive()
-                        || System.currentTimeMillis() - entry.getValue().startedAt > 30_000L);
-                if (proxy.getAllPlayers().stream().anyMatch(player -> player.getUsername().equalsIgnoreCase(name))
-                        || attempts.putIfAbsent(key, attempt) != null) {
-                    deny(event, "该账号已在线或正在连接。");
-                    return;
+                    String name = event.getUsername();
+                    String key = normalize(name);
+                    Attempt attempt = new Attempt(event.getConnection(), name);
+                    try {
+                        attempts.entrySet().removeIf(entry -> !entry.getValue().connection.isActive()
+                                || System.currentTimeMillis() - entry.getValue().startedAt > 30_000L
+                        );
+                        if (proxy.getAllPlayers().stream().anyMatch(player -> player.getUsername().equalsIgnoreCase(name))
+                                || attempts.putIfAbsent(key, attempt) != null) {
+                            deny(event, "该账号已在线或正在连接。");
+                            return;
+                        }
+                        Account account = repository.findByPlayerNameIgnoreCase(name).orElse(null);
+                        if (account != null && !account.getRealName().equals(name)) {
+                            throw new IllegalStateException("请使用账号原有的名字大小写。");
+                        }
+                        Binding binding = bindings.remove(key);
+                        if (binding != null && binding.expiresAt > System.currentTimeMillis()) {
+                            if (!sameAccount(account, binding.account))
+                                throw new IllegalStateException("账号已变更, 请重新申请绑定。");
+                            attempt.binding = binding;
+                            attempt.expectedUuid = binding.uuid;
+                        } else if (account != null) {
+                            attempt.expectedUuid = account.getPremiumUuid();
+                        }
+                        event.setResult(attempt.expectedUuid == null
+                                ? PreLoginEvent.PreLoginComponentResult.forceOfflineMode()
+                                : PreLoginEvent.PreLoginComponentResult.forceOnlineMode()
+                        );
+                    } catch (RuntimeException exception) {
+                        attempts.remove(key, attempt);
+                        deny(event, "无法完成账号认证, 请稍后重试。");
+                    }
                 }
-                Account account = repository.findByPlayerNameIgnoreCase(name).orElse(null);
-                if (account != null && !account.getRealName().equals(name)) {
-                    throw new IllegalStateException("请使用账号原有的名字大小写。");
-                }
-                Binding binding = bindings.remove(key);
-                if (binding != null && binding.expiresAt > System.currentTimeMillis()) {
-                    if (!sameAccount(account, binding.account)) throw new IllegalStateException("账号已变更, 请重新申请绑定。");
-                    attempt.binding = binding;
-                    attempt.expectedUuid = binding.uuid;
-                } else if (account != null) {
-                    attempt.expectedUuid = account.getPremiumUuid();
-                }
-                event.setResult(attempt.expectedUuid == null
-                        ? PreLoginEvent.PreLoginComponentResult.forceOfflineMode()
-                        : PreLoginEvent.PreLoginComponentResult.forceOnlineMode());
-            } catch (RuntimeException exception) {
-                attempts.remove(key, attempt);
-                deny(event, "无法完成账号认证, 请稍后重试。");
-            }
-        });
+        );
     }
 
     @Subscribe(order = PostOrder.FIRST)
@@ -112,46 +116,51 @@ public final class PremiumProxyService {
         if (attempt == null || attempt.connection != event.getConnection()) return;
         if (event.isOnlineMode()) attempt.verifiedUuid = event.getOriginalProfile().getId();
         event.setGameProfile(event.getGameProfile().withName(attempt.name)
-                .withId(MinecraftProfiles.offlineUuid(attempt.name)));
+                .withId(MinecraftProfiles.offlineUuid(attempt.name))
+        );
     }
 
     @Subscribe(order = PostOrder.LAST)
     public EventTask onLogin(LoginEvent event) {
         if (!settings.getPremium().enabled() || !event.getResult().isAllowed()) return null;
         return EventTask.async(() -> {
-            Player player = event.getPlayer();
-            Attempt attempt = attempts.get(normalize(player.getUsername()));
-            try {
-                if (attempt == null || !attempt.connection.getRemoteAddress().equals(player.getRemoteAddress())
-                        || !player.getUniqueId().equals(MinecraftProfiles.offlineUuid(attempt.name))) {
-                    throw new IllegalStateException("Missing connection identity");
-                }
-                Account current = repository.findByPlayerNameIgnoreCase(attempt.name).orElse(null);
-                PremiumMessage.Type type = PremiumMessage.Type.OFFLINE;
-                if (attempt.expectedUuid != null) {
-                    if (!player.isOnlineMode() || !attempt.expectedUuid.equals(attempt.verifiedUuid)) {
-                        throw new IllegalStateException("Premium identity mismatch");
-                    }
-                    if (attempt.binding != null) {
-                        if (attempt.binding.expiresAt <= System.currentTimeMillis()
-                                || !repository.bindPremium(attempt.binding.account, attempt.verifiedUuid)) {
-                            throw new IllegalStateException("Binding expired or account changed");
+                    Player player = event.getPlayer();
+                    Attempt attempt = attempts.get(normalize(player.getUsername()));
+                    try {
+                        if (attempt == null || !attempt.connection.getRemoteAddress().equals(player.getRemoteAddress())
+                                || !player.getUniqueId().equals(MinecraftProfiles.offlineUuid(attempt.name))) {
+                            throw new IllegalStateException("Missing connection identity");
                         }
-                        type = PremiumMessage.Type.BOUND;
-                    } else {
-                        if (current == null || !attempt.verifiedUuid.equals(current.getPremiumUuid())) {
-                            throw new IllegalStateException("Premium account changed");
+                        Account current = repository.findByPlayerNameIgnoreCase(attempt.name).orElse(null);
+                        PremiumMessage.Type type = PremiumMessage.Type.OFFLINE;
+                        if (attempt.expectedUuid != null) {
+                            if (!player.isOnlineMode() || !attempt.expectedUuid.equals(attempt.verifiedUuid)) {
+                                throw new IllegalStateException("Premium identity mismatch");
+                            }
+                            if (attempt.binding != null) {
+                                if (attempt.binding.expiresAt <= System.currentTimeMillis()
+                                        || !repository.bindPremium(attempt.binding.account, attempt.verifiedUuid)) {
+                                    throw new IllegalStateException("Binding expired or account changed");
+                                }
+                                type = PremiumMessage.Type.BOUND;
+                            } else {
+                                if (current == null || !attempt.verifiedUuid.equals(current.getPremiumUuid())) {
+                                    throw new IllegalStateException("Premium account changed");
+                                }
+                                type = PremiumMessage.Type.AUTO_LOGIN;
+                            }
+                        } else if (current != null && current.getPremiumUuid() != null) {
+                            throw new IllegalStateException("Premium authentication required");
                         }
-                        type = PremiumMessage.Type.AUTO_LOGIN;
+                        identities.put(player, new Identity(attempt, type));
+                    } catch (RuntimeException exception) {
+                        event.setResult(ResultedEvent.ComponentResult.denied(
+                                        MessageService.deserialize("&c账号认证失败, 请重新连接。")
+                        )
+                        );
                     }
-                } else if (current != null && current.getPremiumUuid() != null) {
-                    throw new IllegalStateException("Premium authentication required");
                 }
-                identities.put(player, new Identity(attempt, type));
-            } catch (RuntimeException exception) {
-                event.setResult(ResultedEvent.ComponentResult.denied(MessageService.deserialize("&c账号认证失败, 请重新连接。")));
-            }
-        });
+        );
     }
 
     @Subscribe
@@ -170,32 +179,37 @@ public final class PremiumProxyService {
         Player player = server.getPlayer();
         if (player.getCurrentServer().orElse(null) != server) return null;
         return EventTask.async(() -> {
-            try {
-                PremiumMessage request = PremiumProtocol.decode(event.getData(), settings.getPremium());
-                if (!request.playerName().equals(player.getUsername()) || !request.gameUuid().equals(player.getUniqueId())) {
-                    throw new IllegalArgumentException("Message identity mismatch");
+                    try {
+                        PremiumMessage request = PremiumProtocol.decode(event.getData(), settings.getPremium());
+                        if (!request.playerName().equals(player.getUsername()) ||
+                                !request.gameUuid().equals(player.getUniqueId())) {
+                            throw new IllegalArgumentException("Message identity mismatch");
+                        }
+                        Identity identity = identities.get(player);
+                        if (identity == null || !identity.claim(request.nonce()))
+                            throw new IllegalArgumentException("Unknown or repeated challenge");
+                        PremiumMessage response;
+                        if (request.type() == PremiumMessage.Type.QUERY) {
+                            boolean showTitle = identity.firstQuery();
+                            response = new PremiumMessage(identity.type, request.nonce(), player.getUsername(),
+                                    player.getUniqueId(),
+                                    identity.uuid, showTitle, 0, ""
+                            );
+                        } else if (request.type() == PremiumMessage.Type.BIND_REQUEST) {
+                            response = requestBinding(player, request);
+                        } else if (request.type() == PremiumMessage.Type.UNBIND_REQUEST) {
+                            response = requestUnbinding(player, request);
+                        } else {
+                            throw new IllegalArgumentException("Unexpected premium message type");
+                        }
+                        if (player.isActive() && player.getCurrentServer().orElse(null) == server) {
+                            server.sendPluginMessage(CHANNEL, PremiumProtocol.encode(response, settings.getPremium()));
+                        }
+                    } catch (RuntimeException exception) {
+                        player.disconnect(MessageService.deserialize("&c账号认证通信失败, 请重新连接。"));
+                    }
                 }
-                Identity identity = identities.get(player);
-                if (identity == null || !identity.claim(request.nonce())) throw new IllegalArgumentException("Unknown or repeated challenge");
-                PremiumMessage response;
-                if (request.type() == PremiumMessage.Type.QUERY) {
-                    boolean showTitle = identity.firstQuery();
-                    response = new PremiumMessage(identity.type, request.nonce(), player.getUsername(), player.getUniqueId(),
-                            identity.uuid, showTitle, 0, "");
-                } else if (request.type() == PremiumMessage.Type.BIND_REQUEST) {
-                    response = requestBinding(player, request);
-                } else if (request.type() == PremiumMessage.Type.UNBIND_REQUEST) {
-                    response = requestUnbinding(player, request);
-                } else {
-                    throw new IllegalArgumentException("Unexpected premium message type");
-                }
-                if (player.isActive() && player.getCurrentServer().orElse(null) == server) {
-                    server.sendPluginMessage(CHANNEL, PremiumProtocol.encode(response, settings.getPremium()));
-                }
-            } catch (RuntimeException exception) {
-                player.disconnect(MessageService.deserialize("&c账号认证通信失败, 请重新连接。"));
-            }
-        });
+        );
     }
 
     private PremiumMessage requestBinding(Player player, PremiumMessage request) {
@@ -215,9 +229,12 @@ public final class PremiumProxyService {
             if (found.isEmpty()) return rejectBinding(player, request, "当前名字没有对应的正版账号。");
             MinecraftProfiles.Profile profile = found.orElseThrow();
             bindings.entrySet().removeIf(entry -> entry.getValue().expiresAt <= System.currentTimeMillis());
-            bindings.put(normalize(player.getUsername()), new Binding(account, profile.uuid(), System.currentTimeMillis() + 60_000L));
+            bindings.put(normalize(player.getUsername()),
+                    new Binding(account, profile.uuid(), System.currentTimeMillis() + 60_000L)
+            );
             return new PremiumMessage(PremiumMessage.Type.BIND_ACCEPTED, request.nonce(), player.getUsername(),
-                    player.getUniqueId(), profile.uuid(), false, 0, "");
+                    player.getUniqueId(), profile.uuid(), false, 0, ""
+            );
         } catch (RuntimeException exception) {
             logger.severe("Failed to request premium binding for " + player.getUsername(), exception);
             return rejectBinding(player, request, "无法申请正版绑定, 请稍后重试。");
@@ -226,7 +243,8 @@ public final class PremiumProxyService {
 
     private PremiumMessage rejectBinding(Player player, PremiumMessage request, String reason) {
         return new PremiumMessage(PremiumMessage.Type.BIND_REJECTED, request.nonce(), player.getUsername(),
-                player.getUniqueId(), null, false, 0, reason);
+                player.getUniqueId(), null, false, 0, reason
+        );
     }
 
     private PremiumMessage requestUnbinding(Player player, PremiumMessage request) {
@@ -243,57 +261,65 @@ public final class PremiumProxyService {
             bindings.remove(normalize(player.getUsername()));
             credentials.remove(player);
             return new PremiumMessage(PremiumMessage.Type.UNBOUND, request.nonce(), player.getUsername(),
-                    player.getUniqueId(), null, false, 0, pending.passwordHash);
+                    player.getUniqueId(), null, false, 0, pending.passwordHash
+            );
         } catch (RuntimeException exception) {
             logger.severe("Failed to remove premium binding for " + player.getUsername(), exception);
             return new PremiumMessage(PremiumMessage.Type.UNBIND_REJECTED, request.nonce(), player.getUsername(),
-                    player.getUniqueId(), null, false, 0, "账号已变更或无法取消正版绑定, 请稍后重试。");
+                    player.getUniqueId(), null, false, 0, "账号已变更或无法取消正版绑定, 请稍后重试。"
+            );
         }
     }
 
     @Subscribe(order = PostOrder.FIRST)
     public EventTask onUnpremiumCommand(CommandExecuteEvent event) {
-        if (!(event.getCommandSource() instanceof Player player) || !CommandLabels.matches(event.getCommand(), "unpremium")) return null;
+        if (!(event.getCommandSource() instanceof Player player) ||
+                !CommandLabels.matches(event.getCommand(), "unpremium")) return null;
         event.setResult(CommandExecuteEvent.CommandResult.denied());
         return EventTask.async(() -> {
-            ServerConnection server = player.getCurrentServer().orElse(null);
-            if (server == null) return;
-            if (!settings.getPremium().enabled()) {
-                player.sendMessage(MessageService.deserialize("&c服务器未开启正版免登录。"));
-                return;
-            }
-            UUID nonce = UUID.randomUUID();
-            PremiumMessage.Type type = PremiumMessage.Type.UNBIND_REJECTED;
-            String detail = "用法: /unpremium <新密码>";
-            String[] parts = event.getCommand().trim().split("\\s+");
-            try {
-                if (parts.length == 2) {
-                    Identity identity = identities.get(player);
-                    Account account = repository.findByExactPlayerName(player.getUsername()).orElseThrow();
-                    if (identity == null || identity.type == PremiumMessage.Type.OFFLINE || identity.uuid == null
-                            || !identity.uuid.equals(account.getPremiumUuid())) {
-                        detail = "当前连接未通过该账号的正版认证。";
-                    } else {
-                        nonce = unbindings.issue(player, new Unbinding(account, passwords.hash(parts[1])), Duration.ofSeconds(60));
-                        type = PremiumMessage.Type.UNBIND_CHECK;
-                        detail = Integer.toString(parts[1].length());
+                    ServerConnection server = player.getCurrentServer().orElse(null);
+                    if (server == null) return;
+                    if (!settings.getPremium().enabled()) {
+                        player.sendMessage(MessageService.deserialize("&c服务器未开启正版免登录。"));
+                        return;
+                    }
+                    UUID nonce = UUID.randomUUID();
+                    PremiumMessage.Type type = PremiumMessage.Type.UNBIND_REJECTED;
+                    String detail = "用法: /unpremium <新密码>";
+                    String[] parts = event.getCommand().trim().split("\\s+");
+                    try {
+                        if (parts.length == 2) {
+                            Identity identity = identities.get(player);
+                            Account account = repository.findByExactPlayerName(player.getUsername()).orElseThrow();
+                            if (identity == null || identity.type == PremiumMessage.Type.OFFLINE || identity.uuid == null
+                                    || !identity.uuid.equals(account.getPremiumUuid())) {
+                                detail = "当前连接未通过该账号的正版认证。";
+                            } else {
+                                nonce = unbindings.issue(player, new Unbinding(account, passwords.hash(parts[1])),
+                                        Duration.ofSeconds(60)
+                                );
+                                type = PremiumMessage.Type.UNBIND_CHECK;
+                                detail = Integer.toString(parts[1].length());
+                            }
+                        }
+                    } catch (RuntimeException exception) {
+                        logger.severe("Failed to prepare premium unbinding for " + player.getUsername(), exception);
+                        detail = "无法取消正版绑定, 请稍后重试。";
+                    }
+                    PremiumMessage response = new PremiumMessage(type, nonce, player.getUsername(), player.getUniqueId(),
+                            null, false, 0, detail
+                    );
+                    if (player.isActive() && player.getCurrentServer().orElse(null) == server) {
+                        server.sendPluginMessage(CHANNEL, PremiumProtocol.encode(response, settings.getPremium()));
                     }
                 }
-            } catch (RuntimeException exception) {
-                logger.severe("Failed to prepare premium unbinding for " + player.getUsername(), exception);
-                detail = "无法取消正版绑定, 请稍后重试。";
-            }
-            PremiumMessage response = new PremiumMessage(type, nonce, player.getUsername(), player.getUniqueId(),
-                    null, false, 0, detail);
-            if (player.isActive() && player.getCurrentServer().orElse(null) == server) {
-                server.sendPluginMessage(CHANNEL, PremiumProtocol.encode(response, settings.getPremium()));
-            }
-        });
+        );
     }
 
     @Subscribe(order = PostOrder.FIRST)
     public EventTask onPremiumCommand(CommandExecuteEvent event) {
-        if (!(event.getCommandSource() instanceof Player player) || !CommandLabels.matches(event.getCommand(), "premium")) return null;
+        if (!(event.getCommandSource() instanceof Player player) ||
+                !CommandLabels.matches(event.getCommand(), "premium")) return null;
         event.setResult(CommandExecuteEvent.CommandResult.denied());
         String accountName = player.getUsername();
         String address = player.getRemoteAddress().getAddress().getHostAddress();
@@ -302,12 +328,13 @@ public final class PremiumProxyService {
             return null;
         }
         return EventTask.async(() -> {
-            try {
-                handlePremiumCommand(player, event);
-            } finally {
-                passwordAttempts.release(accountName);
-            }
-        });
+                    try {
+                        handlePremiumCommand(player, event);
+                    } finally {
+                        passwordAttempts.release(accountName);
+                    }
+                }
+        );
     }
 
     private void handlePremiumCommand(Player player, CommandExecuteEvent event) {
@@ -342,7 +369,8 @@ public final class PremiumProxyService {
             detail = "无法申请正版绑定, 请稍后重试。";
         }
         PremiumMessage message = new PremiumMessage(type, nonce, player.getUsername(), player.getUniqueId(),
-                null, false, registerDate, detail);
+                null, false, registerDate, detail
+        );
         if (player.isActive() && player.getCurrentServer().orElse(null) == server) {
             server.sendPluginMessage(CHANNEL, PremiumProtocol.encode(message, settings.getPremium()));
         }

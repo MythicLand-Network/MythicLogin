@@ -34,13 +34,13 @@ public final class ProtocolGatekeeper {
     private PacketAdapter adapter;
 
     public ProtocolGatekeeper(
-        JavaPlugin plugin,
-        ProtocolManager protocolManager,
-        AuthSessionManager authSessionManager,
-        ConfigManager configManager,
-        MessageService messageService,
-        PlayerCommandService playerCommandService,
-        PluginLogger pluginLogger
+            JavaPlugin plugin,
+            ProtocolManager protocolManager,
+            AuthSessionManager authSessionManager,
+            ConfigManager configManager,
+            MessageService messageService,
+            PlayerCommandService playerCommandService,
+            PluginLogger pluginLogger
     ) {
         this.plugin = plugin;
         this.protocolManager = protocolManager;
@@ -53,19 +53,20 @@ public final class ProtocolGatekeeper {
 
     public void register() {
         adapter = new PacketAdapter(plugin, ListenerPriority.HIGHEST,
-            PacketType.Play.Client.CHAT,
-            PacketType.Play.Client.TAB_COMPLETE,
-            PacketType.Play.Client.POSITION,
-            PacketType.Play.Client.POSITION_LOOK,
-            PacketType.Play.Client.LOOK,
-            PacketType.Play.Client.BLOCK_DIG,
-            PacketType.Play.Client.BLOCK_PLACE,
-            PacketType.Play.Client.USE_ENTITY,
-            PacketType.Play.Client.WINDOW_CLICK,
-            PacketType.Play.Client.CLOSE_WINDOW,
-            PacketType.Play.Client.HELD_ITEM_SLOT,
-            PacketType.Play.Client.ARM_ANIMATION,
-            PacketType.Play.Client.ENTITY_ACTION) {
+                PacketType.Play.Client.CHAT,
+                PacketType.Play.Client.TAB_COMPLETE,
+                PacketType.Play.Client.POSITION,
+                PacketType.Play.Client.POSITION_LOOK,
+                PacketType.Play.Client.LOOK,
+                PacketType.Play.Client.BLOCK_DIG,
+                PacketType.Play.Client.BLOCK_PLACE,
+                PacketType.Play.Client.USE_ENTITY,
+                PacketType.Play.Client.WINDOW_CLICK,
+                PacketType.Play.Client.CLOSE_WINDOW,
+                PacketType.Play.Client.HELD_ITEM_SLOT,
+                PacketType.Play.Client.ARM_ANIMATION,
+                PacketType.Play.Client.ENTITY_ACTION
+        ) {
             @Override
             public void onPacketReceiving(PacketEvent event) {
                 handle(event);
@@ -82,14 +83,18 @@ public final class ProtocolGatekeeper {
 
     private void handle(PacketEvent event) {
         Player player = event.getPlayer();
-        if (event.getPacketType() == PacketType.Play.Client.CHAT || event.getPacketType() == PacketType.Play.Client.TAB_COMPLETE) {
+        if (event.getPacketType() == PacketType.Play.Client.CHAT ||
+                event.getPacketType() == PacketType.Play.Client.TAB_COMPLETE) {
             String input = event.getPacket().getStrings().read(0);
             if (input != null && playerCommandService.isPremiumCommand(input)) {
                 event.setCancelled(true);
                 if (event.getPacketType() == PacketType.Play.Client.CHAT) {
-                    Bukkit.getScheduler().runTask(plugin, () -> {
-                        if (player.isOnline()) playerCommandService.handle(player, input);
-                    });
+                    Bukkit.getScheduler().runTask(
+                            plugin,
+                            () -> {
+                                if (player.isOnline()) playerCommandService.handle(player, input);
+                            }
+                    );
                 }
                 return;
             }
@@ -124,12 +129,15 @@ public final class ProtocolGatekeeper {
         Player player = event.getPlayer();
         if (playerCommandService.isManagedCommand(message)) {
             event.setCancelled(true);
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!player.isOnline()) {
-                    return;
-                }
-                playerCommandService.handle(player, message);
-            });
+            Bukkit.getScheduler().runTask(
+                    plugin,
+                    () -> {
+                        if (!player.isOnline()) {
+                            return;
+                        }
+                        playerCommandService.handle(player, message);
+                    }
+            );
             return;
         }
         if (message.startsWith("/")) {
@@ -174,7 +182,9 @@ public final class ProtocolGatekeeper {
         try {
             protocolManager.sendServerPacket(player, response, false);
         } catch (RuntimeException exception) {
-            pluginLogger.warning("Failed to send tab completions to " + player.getName() + ": " + exception.getMessage());
+            pluginLogger.warning(
+                    "Failed to send tab completions to " + player.getName() + ": " + exception.getMessage()
+            );
         }
     }
 
@@ -226,13 +236,13 @@ public final class ProtocolGatekeeper {
 
     private boolean isMovementPacket(PacketType packetType) {
         return packetType == PacketType.Play.Client.POSITION
-            || packetType == PacketType.Play.Client.POSITION_LOOK
-            || packetType == PacketType.Play.Client.LOOK;
+                || packetType == PacketType.Play.Client.POSITION_LOOK
+                || packetType == PacketType.Play.Client.LOOK;
     }
 
     private boolean isInventoryPacket(PacketType packetType) {
         return packetType == PacketType.Play.Client.WINDOW_CLICK
-            || packetType == PacketType.Play.Client.CLOSE_WINDOW
-            || packetType == PacketType.Play.Client.HELD_ITEM_SLOT;
+                || packetType == PacketType.Play.Client.CLOSE_WINDOW
+                || packetType == PacketType.Play.Client.HELD_ITEM_SLOT;
     }
 }

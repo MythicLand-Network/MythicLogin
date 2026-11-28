@@ -30,8 +30,9 @@ class AccountNotificationServiceTest {
         try {
             ConfigManager configManager = mock(ConfigManager.class);
             when(configManager.getEmailSettings()).thenReturn(new EmailSettings(
-                    "re_test", "MythicLogin <login@example.com>", 6, 5, 60, 5
-            ));
+                            "re_test", "MythicLogin <login@example.com>", 6, 5, 60, 5
+            )
+            );
             DataManager dataManager = mock(DataManager.class);
             when(dataManager.getExecutorService()).thenReturn(executorService);
             List<AccountNotificationEmail> delivered = new ArrayList<>();
@@ -58,7 +59,9 @@ class AccountNotificationServiceTest {
 
             service.notifyPasswordChanged(account);
             service.notifyEmailChanged(account);
-            executorService.submit(() -> { }).get();
+            executorService.submit(() -> {
+                    }
+            ).get();
 
             assertEquals(2, delivered.size());
             assertEquals(AccountNotificationType.PASSWORD_CHANGED, delivered.get(0).type());

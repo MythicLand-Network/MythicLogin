@@ -60,11 +60,12 @@ class PasswordAttemptLimiterTest {
             for (int i = 0; i < 12; i++) {
                 int id = i;
                 executor.submit(() -> {
-                    ready.countDown();
-                    start.await();
-                    if (limiter.tryAcquire("player" + id, "ip" + id)) accepted.incrementAndGet();
-                    return null;
-                });
+                            ready.countDown();
+                            start.await();
+                            if (limiter.tryAcquire("player" + id, "ip" + id)) accepted.incrementAndGet();
+                            return null;
+                        }
+                );
             }
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             start.countDown();

@@ -34,7 +34,8 @@ public final class ProxyPreLoginListener {
         }
 
         event.setResult(PreLoginEvent.PreLoginComponentResult.denied(
-            MessageService.deserialize(kickMessage.get())
-        ));
+                        MessageService.deserialize(kickMessage.get())
+        )
+        );
     }
 }

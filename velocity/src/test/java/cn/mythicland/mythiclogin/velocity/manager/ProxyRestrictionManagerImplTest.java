@@ -34,15 +34,15 @@ class ProxyRestrictionManagerImplTest {
     @Test
     void shouldHandleAuthenticationAndWhitelistFiltering() {
         PluginSettings settings = new PluginSettings(
-            DatabaseSettings.postgresql("127.0.0.1", 5432, "mythiclogin", "postgres", "change-me", "mythiclogin"),
-            new SessionSettings(true, 5),
-            new LoginServerSettings(true, Arrays.asList("auth")),
-            new ProxyCommandSettings(
-                true,
-                CommandAccessMode.WHITELIST,
-                Arrays.asList("/login", "/register"),
-                Arrays.asList("/server")
-            )
+                DatabaseSettings.postgresql("127.0.0.1", 5432, "mythiclogin", "postgres", "change-me", "mythiclogin"),
+                new SessionSettings(true, 5),
+                new LoginServerSettings(true, Arrays.asList("auth")),
+                new ProxyCommandSettings(
+                        true,
+                        CommandAccessMode.WHITELIST,
+                        Arrays.asList("/login", "/register"),
+                        Arrays.asList("/server")
+                )
         );
         MessageService messageService = new MessageService();
         AccountRepository accountRepository = mock(AccountRepository.class);
@@ -53,11 +53,11 @@ class ProxyRestrictionManagerImplTest {
         mockCurrentServer(player, "auth");
 
         ProxyRestrictionManagerImpl manager = new ProxyRestrictionManagerImpl(
-            settings,
-            messageService,
-            accountRepository,
-            pluginLogger,
-            mock(PremiumProxyService.class)
+                settings,
+                messageService,
+                accountRepository,
+                pluginLogger,
+                mock(PremiumProxyService.class)
         );
 
         when(accountRepository.findByExactPlayerName("Tester")).thenReturn(Optional.empty());
@@ -65,27 +65,27 @@ class ProxyRestrictionManagerImplTest {
         assertTrue(manager.shouldBlockCommand(player, "/server lobby"));
 
         Account logged = new Account(
-            "tester", "Tester", "hash", "127.0.0.1", System.currentTimeMillis(),
-            1L, "127.0.0.1", false, true
+                "tester", "Tester", "hash", "127.0.0.1", System.currentTimeMillis(),
+                1L, "127.0.0.1", false, true
         );
         when(accountRepository.findByExactPlayerName("Tester")).thenReturn(Optional.of(logged));
         assertFalse(manager.shouldBlockCommand(player, "/server lobby"));
 
         Account sessionEligible = new Account(
-            "tester", "Tester", "hash", "127.0.0.1", System.currentTimeMillis(),
-            1L, "127.0.0.1", true, false
+                "tester", "Tester", "hash", "127.0.0.1", System.currentTimeMillis(),
+                1L, "127.0.0.1", true, false
         );
         when(accountRepository.findByExactPlayerName("Tester")).thenReturn(Optional.of(sessionEligible));
         assertFalse(manager.shouldBlockCommand(player, "/server lobby"));
 
         Account unauthenticated = new Account(
-            "tester", "Tester", "hash", "127.0.0.1", 1L,
-            1L, "127.0.0.1", false, false
+                "tester", "Tester", "hash", "127.0.0.1", 1L,
+                1L, "127.0.0.1", false, false
         );
         when(accountRepository.findByExactPlayerName("Tester")).thenReturn(Optional.of(unauthenticated));
         List<String> filtered = manager.filterSuggestions(
-            player,
-            Arrays.asList("/login", "/server", "/register", "/glist")
+                player,
+                Arrays.asList("/login", "/server", "/register", "/glist")
         );
         assertEquals(Arrays.asList("/login", "/register"), filtered);
     }
@@ -93,15 +93,15 @@ class ProxyRestrictionManagerImplTest {
     @Test
     void shouldOnlyBlockCommandsOnLoginServers() {
         PluginSettings settings = new PluginSettings(
-            DatabaseSettings.postgresql("127.0.0.1", 5432, "mythiclogin", "postgres", "change-me", "mythiclogin"),
-            new SessionSettings(true, 5),
-            new LoginServerSettings(false, Arrays.asList("auth", "login-2")),
-            new ProxyCommandSettings(
-                true,
-                CommandAccessMode.WHITELIST,
-                Arrays.asList("/login", "/register"),
-                Arrays.asList("/server")
-            )
+                DatabaseSettings.postgresql("127.0.0.1", 5432, "mythiclogin", "postgres", "change-me", "mythiclogin"),
+                new SessionSettings(true, 5),
+                new LoginServerSettings(false, Arrays.asList("auth", "login-2")),
+                new ProxyCommandSettings(
+                        true,
+                        CommandAccessMode.WHITELIST,
+                        Arrays.asList("/login", "/register"),
+                        Arrays.asList("/server")
+                )
         );
         MessageService messageService = new MessageService();
         AccountRepository accountRepository = mock(AccountRepository.class);
@@ -111,46 +111,46 @@ class ProxyRestrictionManagerImplTest {
         when(player.getUsername()).thenReturn("Tester");
 
         Account unauthenticated = new Account(
-            "tester", "Tester", "hash", "127.0.0.1", 1L,
-            1L, "127.0.0.1", false, false
+                "tester", "Tester", "hash", "127.0.0.1", 1L,
+                1L, "127.0.0.1", false, false
         );
         when(accountRepository.findByExactPlayerName("Tester")).thenReturn(Optional.of(unauthenticated));
 
         ProxyRestrictionManagerImpl manager = new ProxyRestrictionManagerImpl(
-            settings,
-            messageService,
-            accountRepository,
-            pluginLogger,
-            mock(PremiumProxyService.class)
+                settings,
+                messageService,
+                accountRepository,
+                pluginLogger,
+                mock(PremiumProxyService.class)
         );
 
         mockCurrentServer(player, "survival");
         assertFalse(manager.shouldBlockCommand(player, "/hub"));
         assertEquals(
-            Arrays.asList("/hub", "/server"),
-            manager.filterSuggestions(player, Arrays.asList("/hub", "/server"))
+                Arrays.asList("/hub", "/server"),
+                manager.filterSuggestions(player, Arrays.asList("/hub", "/server"))
         );
 
         mockCurrentServer(player, "auth");
         assertTrue(manager.shouldBlockCommand(player, "/hub"));
         assertEquals(
-            Collections.emptyList(),
-            manager.filterSuggestions(player, Arrays.asList("/hub", "/server"))
+                Collections.emptyList(),
+                manager.filterSuggestions(player, Arrays.asList("/hub", "/server"))
         );
     }
 
     @Test
     void shouldBuildCaseMismatchKickMessage() {
         PluginSettings settings = new PluginSettings(
-            DatabaseSettings.postgresql("127.0.0.1", 5432, "mythiclogin", "postgres", "change-me", "mythiclogin"),
-            new SessionSettings(true, 5),
-            new LoginServerSettings(true, Arrays.asList("auth")),
-            new ProxyCommandSettings(
-                true,
-                CommandAccessMode.WHITELIST,
-                Arrays.asList("/login", "/register"),
-                Arrays.asList("/server")
-            )
+                DatabaseSettings.postgresql("127.0.0.1", 5432, "mythiclogin", "postgres", "change-me", "mythiclogin"),
+                new SessionSettings(true, 5),
+                new LoginServerSettings(true, Arrays.asList("auth")),
+                new ProxyCommandSettings(
+                        true,
+                        CommandAccessMode.WHITELIST,
+                        Arrays.asList("/login", "/register"),
+                        Arrays.asList("/server")
+                )
         );
         MessageService messageService = new MessageService();
         AccountRepository accountRepository = mock(AccountRepository.class);
@@ -158,20 +158,21 @@ class ProxyRestrictionManagerImplTest {
 
         when(accountRepository.findByExactPlayerName("shanguanling")).thenReturn(Optional.empty());
         when(accountRepository.findByPlayerNameIgnoreCase("shanguanling")).thenReturn(Optional.of(
-            new Account("shanguanling", "ShanguanLinG", "hash", "127.0.0.1", 1L, 1L, "127.0.0.1", false, false)
-        ));
+                        new Account("shanguanling", "ShanguanLinG", "hash", "127.0.0.1", 1L, 1L, "127.0.0.1", false, false)
+        )
+        );
 
         ProxyRestrictionManagerImpl manager = new ProxyRestrictionManagerImpl(
-            settings,
-            messageService,
-            accountRepository,
-            pluginLogger,
-            mock(PremiumProxyService.class)
+                settings,
+                messageService,
+                accountRepository,
+                pluginLogger,
+                mock(PremiumProxyService.class)
         );
 
         assertEquals(
-            Optional.of("\u00A7c检测到已有账号, 请使用正确的游戏账户 ShanguanLinG 登录。"),
-            manager.findCaseMismatchKickMessage("shanguanling")
+                Optional.of("\u00A7c检测到已有账号, 请使用正确的游戏账户 ShanguanLinG 登录。"),
+                manager.findCaseMismatchKickMessage("shanguanling")
         );
     }
 

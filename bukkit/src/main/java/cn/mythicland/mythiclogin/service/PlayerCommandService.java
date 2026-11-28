@@ -36,13 +36,13 @@ public final class PlayerCommandService {
             return false;
         }
         return isPremiumCommand(command.label())
-            || isLoginCommand(command.label())
-            || isRegisterCommand(command.label())
-            || isChangePasswordCommand(command.label())
-            || isLogoutCommand(command.label())
-            || isBindCommand(command.label())
-            || isForgotPasswordCommand(command.label())
-            || isAdminCommand(command.label());
+                || isLoginCommand(command.label())
+                || isRegisterCommand(command.label())
+                || isChangePasswordCommand(command.label())
+                || isLogoutCommand(command.label())
+                || isBindCommand(command.label())
+                || isForgotPasswordCommand(command.label())
+                || isAdminCommand(command.label());
     }
 
     public boolean handle(Player player, String message) {
@@ -194,7 +194,12 @@ public final class PlayerCommandService {
         authService.sendMessageWhenComplete(player, emailAuthService.requestPasswordReset(player));
     }
 
-    public void resetPassword(Player player, String code, String newPassword, String confirmation) {
+    public void resetPassword(
+            Player player,
+            String code,
+            String newPassword,
+            String confirmation
+    ) {
         authService.sendMessageWhenComplete(
                 player,
                 emailAuthService.resetPassword(player, code, newPassword, confirmation)
@@ -259,25 +264,28 @@ public final class PlayerCommandService {
         }
         if (!authService.isPasswordLengthValid(newPassword)) {
             sender.sendMessage(messageService.get(
-                    MessageKey.AUTH_PASSWORD_LENGTH,
-                    authService.passwordBoundsPlaceholders()
-            ));
+                            MessageKey.AUTH_PASSWORD_LENGTH,
+                            authService.passwordBoundsPlaceholders()
+            )
+            );
             return;
         }
 
         CompletableFuture<String> result = authService.accountExists(playerName)
                 .thenCompose(exists -> {
-                    if (exists) return authService.updatePassword(playerName, newPassword);
-                    return CompletableFuture.completedFuture(null);
-                })
+                            if (exists) return authService.updatePassword(playerName, newPassword);
+                            return CompletableFuture.completedFuture(null);
+                        }
+                )
                 .thenApply(success -> {
-                    if (success == null) {
-                        return messageService.get(MessageKey.ADMIN_ACCOUNT_MISSING, playerName);
-                    }
-                    return success
-                            ? messageService.get(MessageKey.ADMIN_PASSWORD_UPDATED, playerName)
-                            : messageService.get(MessageKey.ADMIN_PASSWORD_UPDATE_FAILED);
-                });
+                            if (success == null) {
+                                return messageService.get(MessageKey.ADMIN_ACCOUNT_MISSING, playerName);
+                            }
+                            return success
+                                    ? messageService.get(MessageKey.ADMIN_PASSWORD_UPDATED, playerName)
+                                    : messageService.get(MessageKey.ADMIN_PASSWORD_UPDATE_FAILED);
+                        }
+                );
         authService.sendMessageWhenComplete(sender, result);
     }
 
@@ -305,17 +313,19 @@ public final class PlayerCommandService {
         }
         CompletableFuture<String> result = authService.accountExists(playerName)
                 .thenCompose(exists -> {
-                    if (exists) return authService.unregisterAccount(playerName);
-                    return CompletableFuture.completedFuture(null);
-                })
+                            if (exists) return authService.unregisterAccount(playerName);
+                            return CompletableFuture.completedFuture(null);
+                        }
+                )
                 .thenApply(success -> {
-                    if (success == null) {
-                        return messageService.get(MessageKey.ADMIN_ACCOUNT_MISSING, playerName);
-                    }
-                    return success
-                            ? messageService.get(MessageKey.ADMIN_UNREGISTER_SUCCESS, playerName)
-                            : messageService.get(MessageKey.ADMIN_UNREGISTER_FAILED);
-                });
+                            if (success == null) {
+                                return messageService.get(MessageKey.ADMIN_ACCOUNT_MISSING, playerName);
+                            }
+                            return success
+                                    ? messageService.get(MessageKey.ADMIN_UNREGISTER_SUCCESS, playerName)
+                                    : messageService.get(MessageKey.ADMIN_UNREGISTER_FAILED);
+                        }
+                );
         authService.sendMessageWhenComplete(sender, result);
     }
 

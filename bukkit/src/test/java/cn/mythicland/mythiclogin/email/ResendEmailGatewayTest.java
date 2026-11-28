@@ -21,8 +21,9 @@ class ResendEmailGatewayTest {
     void shouldBuildFormalEmailChangedNotification() throws Exception {
         ConfigManager configManager = mock(ConfigManager.class);
         when(configManager.getEmailSettings()).thenReturn(new EmailSettings(
-                "re_test", "MythicLogin <login@example.com>", 6, 5, 60, 5
-        ));
+                        "re_test", "MythicLogin <login@example.com>", 6, 5, 60, 5
+        )
+        );
         AtomicReference<CreateEmailOptions> capturedEmail = new AtomicReference<>();
         AtomicReference<RequestOptions> capturedRequest = new AtomicReference<>();
         ResendEmailGateway gateway = new ResendEmailGateway(
@@ -34,11 +35,12 @@ class ResendEmailGatewayTest {
         );
 
         gateway.send(new AccountNotificationEmail(
-                AccountNotificationType.EMAIL_CHANGED,
-                "old@example.com",
-                "Player",
-                "mythiclogin/email-changed/1"
-        ));
+                        AccountNotificationType.EMAIL_CHANGED,
+                        "old@example.com",
+                        "Player",
+                        "mythiclogin/email-changed/1"
+        )
+        );
 
         assertEquals("old@example.com", capturedEmail.get().getTo().get(0));
         assertEquals("【MythicLand Network】邮箱更换通知", capturedEmail.get().getSubject());
@@ -49,7 +51,8 @@ class ResendEmailGatewayTest {
 
     @ParameterizedTest
     @CsvSource({"BIND_EMAIL, 邮箱绑定", "CHANGE_EMAIL, 邮箱更换", "RESET_PASSWORD, 密码重置"})
-    void shouldBuildChineseVerificationEmailWithIdempotencyKey(VerificationPurpose purpose, String operation) throws Exception {
+    void shouldBuildChineseVerificationEmailWithIdempotencyKey(VerificationPurpose purpose, String operation)
+            throws Exception {
         ConfigManager configManager = mock(ConfigManager.class);
         EmailSettings settings = new EmailSettings(
                 "re_test",
@@ -71,13 +74,14 @@ class ResendEmailGatewayTest {
         );
 
         gateway.send(new VerificationEmail(
-                purpose,
-                "player@example.com",
-                "Player",
-                "123456",
-                5,
-                "mythiclogin/reset/1"
-        ));
+                        purpose,
+                        "player@example.com",
+                        "Player",
+                        "123456",
+                        5,
+                        "mythiclogin/reset/1"
+        )
+        );
 
         assertEquals("MythicLogin <login@example.com>", capturedEmail.get().getFrom());
         assertEquals("player@example.com", capturedEmail.get().getTo().get(0));

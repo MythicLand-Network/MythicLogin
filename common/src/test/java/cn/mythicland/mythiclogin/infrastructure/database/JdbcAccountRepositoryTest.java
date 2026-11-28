@@ -96,7 +96,10 @@ class JdbcAccountRepositoryTest {
             JdbcAccountRepository backend = new JdbcAccountRepository(this.databaseManager, () -> settings);
             JdbcAccountRepository proxy = new JdbcAccountRepository(proxyDatabase, () -> settings);
             assertTrue(backend.create(new Account("tester", "Tester", "hash", "127.0.0.1", 1L, 1L,
-                    "127.0.0.1", false, false)));
+                                    "127.0.0.1", false, false
+            )
+            )
+            );
             assertFalse(proxy.isLogged("tester"));
             assertTrue(backend.updateLoggedState("tester", true));
             assertTrue(proxy.isLogged("tester"));
@@ -154,8 +157,11 @@ class JdbcAccountRepositoryTest {
         assertTrue(repository.bindPremium(account, uuid));
         assertFalse(repository.bindPremium(account, UUID.randomUUID()));
         Account bound = repository.findByExactPlayerName("Tester").orElseThrow();
-        assertEquals(uuid, bound.withPassword("changed").withEmail("email@example.com")
-                .withLoginMeta("127.0.0.1", 2, false).withLoggedState(true).getPremiumUuid());
+        assertEquals(
+                uuid,
+                bound.withPassword("changed").withEmail("email@example.com")
+                        .withLoginMeta("127.0.0.1", 2, false).withLoggedState(true).getPremiumUuid()
+        );
         repository.deleteByExactPlayerName("Tester");
         Account replacement = new Account("tester", "Tester", "original-hash", null, 0, 3, null, false, false);
         assertTrue(repository.create(replacement));

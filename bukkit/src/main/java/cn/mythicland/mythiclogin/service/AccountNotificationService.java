@@ -52,12 +52,17 @@ public final class AccountNotificationService {
                 playerName,
                 "mythiclogin/" + type.name().toLowerCase(Locale.ROOT) + "/" + UUID.randomUUID()
         );
-        CompletableFuture.runAsync(() -> {
-            try {
-                emailGateway.send(email);
-            } catch (EmailDeliveryException exception) {
-                pluginLogger.warning("Failed to send an account security notification: " + exception.getMessage());
-            }
-        }, dataManager.getExecutorService());
+        CompletableFuture.runAsync(
+                () -> {
+                    try {
+                        emailGateway.send(email);
+                    } catch (EmailDeliveryException exception) {
+                        pluginLogger.warning(
+                                "Failed to send an account security notification: " + exception.getMessage()
+                        );
+                    }
+                },
+                dataManager.getExecutorService()
+        );
     }
 }

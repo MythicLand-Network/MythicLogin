@@ -35,7 +35,8 @@ class PremiumJoinTest {
         Fixture fixture = new Fixture();
         when(fixture.repository.findByExactPlayerName("Tester")).thenReturn(Optional.empty());
         PremiumMessage offline = new PremiumMessage(PremiumMessage.Type.OFFLINE, UUID.randomUUID(), "Tester",
-                fixture.player.getUniqueId(), null, false, 0, "");
+                fixture.player.getUniqueId(), null, false, 0, ""
+        );
         when(fixture.bridge.query(fixture.player)).thenReturn(CompletableFuture.completedFuture(offline));
         try (MockedStatic<Bukkit> bukkit = fixture.scheduler()) {
             fixture.auth.handleJoin(fixture.player);
@@ -83,7 +84,8 @@ class PremiumJoinTest {
     void refusesOfflineResultForPremiumBoundAccount() {
         Fixture fixture = new Fixture();
         PremiumMessage offline = new PremiumMessage(PremiumMessage.Type.OFFLINE, UUID.randomUUID(), "Tester",
-                fixture.player.getUniqueId(), null, true, 0, "");
+                fixture.player.getUniqueId(), null, true, 0, ""
+        );
         when(fixture.bridge.query(fixture.player)).thenReturn(CompletableFuture.completedFuture(offline));
         try (MockedStatic<Bukkit> bukkit = fixture.scheduler()) {
             fixture.auth.handleJoin(fixture.player);
@@ -111,23 +113,32 @@ class PremiumJoinTest {
             ConfigManager config = mock(ConfigManager.class);
             RestrictionSettings restrictions = mock(RestrictionSettings.class);
             when(config.getSettings()).thenReturn(new PluginSettings(null, new SessionSettings(false, 5), restrictions,
-                    DisplaySettings.defaults(), new PremiumSettings(true, "abcdefghijklmnopqrstuvwxyz0123456789")));
+                            DisplaySettings.defaults(), new PremiumSettings(true, "abcdefghijklmnopqrstuvwxyz0123456789")
+            )
+            );
             DataManager data = mock(DataManager.class);
             when(data.getAccountRepository()).thenReturn(repository);
             when(repository.findByExactPlayerName("Tester")).thenReturn(Optional.of(
-                    new Account("tester", "Tester", "!", null, 0, 1, null, false, false).withPremiumUuid(premiumUuid)));
+                            new Account("tester", "Tester", "!", null, 0, 1, null, false, false).withPremiumUuid(premiumUuid)
+            )
+            );
             ExecutorService executor = mock(ExecutorService.class);
             doAnswer(invocation -> {
-                invocation.getArgument(0, Runnable.class).run();
-                return null;
-            }).when(executor).execute(any(Runnable.class));
+                        invocation.getArgument(0, Runnable.class).run();
+                        return null;
+                    }
+            ).when(executor).execute(any(Runnable.class));
             when(data.getExecutorService()).thenReturn(executor);
-            auth = new AuthService(plugin, mock(PluginLogger.class), config, data, messages, mock(PasswordService.class),
-                    displays, sessions, mock(RestrictionService.class), mock(AccountNotificationService.class), bridge);
+            auth = new AuthService(plugin, mock(PluginLogger.class), config, data, messages,
+                    mock(PasswordService.class),
+                    displays, sessions, mock(RestrictionService.class), mock(AccountNotificationService.class), bridge
+            );
         }
 
         private PremiumMessage response(PremiumMessage.Type type, boolean showTitle) {
-            return new PremiumMessage(type, UUID.randomUUID(), "Tester", player.getUniqueId(), premiumUuid, showTitle, 0, "");
+            return new PremiumMessage(type, UUID.randomUUID(), "Tester", player.getUniqueId(), premiumUuid, showTitle,
+                    0, ""
+            );
         }
 
         private MockedStatic<Bukkit> scheduler() {
@@ -135,9 +146,10 @@ class PremiumJoinTest {
             BukkitScheduler scheduler = mock(BukkitScheduler.class);
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             when(scheduler.runTask(eq(plugin), any(Runnable.class))).thenAnswer(invocation -> {
-                invocation.getArgument(1, Runnable.class).run();
-                return null;
-            });
+                        invocation.getArgument(1, Runnable.class).run();
+                        return null;
+                    }
+            );
             return bukkit;
         }
     }

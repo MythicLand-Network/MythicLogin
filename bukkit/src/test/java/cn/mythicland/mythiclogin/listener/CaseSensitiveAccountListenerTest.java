@@ -23,9 +23,9 @@ class CaseSensitiveAccountListenerTest {
 
         CaseSensitiveAccountListener listener = new CaseSensitiveAccountListener(authService);
         AsyncPlayerPreLoginEvent event = new AsyncPlayerPreLoginEvent(
-            "shanguanling",
-            InetAddress.getLoopbackAddress(),
-            UUID.randomUUID()
+                "shanguanling",
+                InetAddress.getLoopbackAddress(),
+                UUID.randomUUID()
         );
 
         listener.onAsyncPreLogin(event);
@@ -41,9 +41,9 @@ class CaseSensitiveAccountListenerTest {
 
         CaseSensitiveAccountListener listener = new CaseSensitiveAccountListener(authService);
         AsyncPlayerPreLoginEvent event = new AsyncPlayerPreLoginEvent(
-            "ShanguanLinG",
-            InetAddress.getLoopbackAddress(),
-            UUID.randomUUID()
+                "ShanguanLinG",
+                InetAddress.getLoopbackAddress(),
+                UUID.randomUUID()
         );
 
         listener.onAsyncPreLogin(event);

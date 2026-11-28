@@ -31,7 +31,11 @@ class AuthServiceLoginLimitTest {
         DataManager data = mock(DataManager.class);
         ExecutorService executor = mock(ExecutorService.class);
         Queue<Runnable> tasks = new ArrayDeque<>();
-        doAnswer(invocation -> { tasks.add(invocation.getArgument(0)); return null; }).when(executor).execute(any());
+        doAnswer(invocation -> {
+                    tasks.add(invocation.getArgument(0));
+                    return null;
+                }
+        ).when(executor).execute(any());
         when(data.getExecutorService()).thenReturn(executor);
         Player player = mock(Player.class);
         when(player.getName()).thenReturn("Player");
@@ -39,7 +43,8 @@ class AuthServiceLoginLimitTest {
         when(player.getAddress()).thenReturn(new InetSocketAddress("127.0.0.1", 25565));
         AuthSessionManager sessions = new AuthSessionManager();
         sessions.setPending(player, AuthState.PENDING_LOGIN,
-                new Account("player", "Player", "hash", null, 1L, 1L, null, false, false), 60);
+                new Account("player", "Player", "hash", null, 1L, 1L, null, false, false), 60
+        );
         PasswordService passwords = mock(PasswordService.class);
         MessageService messages = new MessageService();
         JavaPlugin plugin = mock(JavaPlugin.class);
@@ -47,7 +52,8 @@ class AuthServiceLoginLimitTest {
         when(config.getSettings()).thenReturn(mock(PluginSettings.class));
         AuthService service = new AuthService(plugin, mock(PluginLogger.class), config, data,
                 messages, passwords, mock(DisplayService.class), sessions, mock(RestrictionService.class),
-                mock(AccountNotificationService.class), mock(PremiumBridge.class));
+                mock(AccountNotificationService.class), mock(PremiumBridge.class)
+        );
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(mock(BukkitScheduler.class));
             CompletableFuture<String> first = service.login(player, "wrong");

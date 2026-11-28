@@ -18,12 +18,16 @@ class ProxyConfigTest {
     @Test
     void shouldResolveLocalAndSharedSqlitePaths(@TempDir Path directory) throws Exception {
         for (Path file : new Path[]{Path.of("data/accounts.db"), directory.resolve("shared/accounts.db")}) {
-            Files.writeString(directory.resolve("config.yml"), "database:\n  mode: sqlite\n  sqlite:\n    file: '"
-                    + file + "'\n");
+            Files.writeString(
+                    directory.resolve("config.yml"),
+                    "database:\n  mode: sqlite\n  sqlite:\n    file: '"
+                            + file + "'\n"
+            );
             ProxyConfig config = new ProxyConfig(directory, ProxyConfigTest.class.getClassLoader());
             assertEquals(DatabaseMode.SQLITE, config.getSettings().getDatabase().mode());
             assertEquals(directory.resolve(file).toAbsolutePath().normalize(),
-                    config.getSettings().getDatabase().sqliteFile());
+                    config.getSettings().getDatabase().sqliteFile()
+            );
         }
     }
 
@@ -55,7 +59,8 @@ class ProxyConfigTest {
     void shouldPreserveConfiguredSecret(@TempDir Path tempDir) throws Exception {
         String secret = "abcdefghijklmnopqrstuvwxyz0123456789";
         Files.writeString(tempDir.resolve("config.yml"),
-                "premium:\n  enabled: true\n  shared-secret: " + secret + "\n");
+                "premium:\n  enabled: true\n  shared-secret: " + secret + "\n"
+        );
         ProxyConfig config = new ProxyConfig(tempDir, ProxyConfigTest.class.getClassLoader());
         assertEquals(secret, config.getSettings().getPremium().sharedSecret());
     }

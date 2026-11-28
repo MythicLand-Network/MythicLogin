@@ -25,7 +25,12 @@ public abstract class AbstractYamlConfiguration {
     private final Path file;
     private Map<String, Object> configuration;
 
-    protected AbstractYamlConfiguration(Path dataDirectory, ClassLoader classLoader, String fileName, String... legacyFileNames) {
+    protected AbstractYamlConfiguration(
+            Path dataDirectory,
+            ClassLoader classLoader,
+            String fileName,
+            String... legacyFileNames
+    ) {
         this.classLoader = classLoader;
         this.file = dataDirectory.resolve(fileName);
         saveDefaultConfig(dataDirectory, fileName, legacyFileNames);
@@ -67,7 +72,9 @@ public abstract class AbstractYamlConfiguration {
                 Files.copy(legacyFile, file, StandardCopyOption.REPLACE_EXISTING);
                 return true;
             } catch (IOException exception) {
-                throw new IllegalStateException("Failed to migrate " + legacyFileName + " to " + file.getFileName(), exception);
+                throw new IllegalStateException("Failed to migrate " + legacyFileName + " to " + file.getFileName(),
+                        exception
+                );
             }
         }
         return false;

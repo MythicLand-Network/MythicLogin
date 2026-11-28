@@ -120,9 +120,10 @@ public final class EmailAuthService {
         if (!newPassword.equals(confirmation)) return completed(MessageKey.AUTH_PASSWORD_MISMATCH);
         if (!isPasswordLengthValid(newPassword)) {
             return CompletableFuture.completedFuture(messageService.get(
-                    MessageKey.AUTH_PASSWORD_LENGTH,
-                    passwordBoundsPlaceholders()
-            ));
+                            MessageKey.AUTH_PASSWORD_LENGTH,
+                            passwordBoundsPlaceholders()
+            )
+            );
         }
 
         VerificationCodeService.VerificationResult verification = verificationCodeService.verify(
@@ -137,27 +138,33 @@ public final class EmailAuthService {
         if (!verification.targetEmail().equals(account.getEmail())) {
             return completed(MessageKey.EMAIL_CODE_EXPIRED);
         }
-        return CompletableFuture.supplyAsync(() -> {
-            String passwordHash = passwordService.hash(newPassword);
-            boolean updated = dataManager.getAccountRepository().resetPassword(account.getUsername(), passwordHash);
-            return new PasswordResetResult(updated, passwordHash);
-        }, dataManager.getExecutorService()).thenApply(result -> {
-            if (!result.updated()) return messageService.get(MessageKey.EMAIL_PASSWORD_RESET_FAILED);
-            Account updatedAccount = account.withPassword(result.passwordHash())
-                    .withLoginMeta(account.getIp(), account.getLastLogin(), false)
-                    .withLoggedState(false);
-            runMainThread(() -> {
-                if (!player.isOnline()) return;
-                authSessionManager.setPending(
-                        player,
-                        AuthState.PENDING_LOGIN,
-                        updatedAccount,
-                        configManager.getSettings().restrictions().getAuthTimeoutSeconds()
-                );
-            });
-            accountNotificationService.notifyPasswordChanged(updatedAccount);
-            return messageService.get(MessageKey.EMAIL_PASSWORD_RESET_SUCCESS);
-        });
+        return CompletableFuture.supplyAsync(
+                () -> {
+                    String passwordHash = passwordService.hash(newPassword);
+                    boolean updated =
+                            dataManager.getAccountRepository().resetPassword(account.getUsername(), passwordHash);
+                    return new PasswordResetResult(updated, passwordHash);
+                },
+                dataManager.getExecutorService()
+        ).thenApply(result -> {
+                    if (!result.updated()) return messageService.get(MessageKey.EMAIL_PASSWORD_RESET_FAILED);
+                    Account updatedAccount = account.withPassword(result.passwordHash())
+                            .withLoginMeta(account.getIp(), account.getLastLogin(), false)
+                            .withLoggedState(false);
+                    runMainThread(() -> {
+                                if (!player.isOnline()) return;
+                                authSessionManager.setPending(
+                                        player,
+                                        AuthState.PENDING_LOGIN,
+                                        updatedAccount,
+                                        configManager.getSettings().restrictions().getAuthTimeoutSeconds()
+                                );
+                            }
+                    );
+                    accountNotificationService.notifyPasswordChanged(updatedAccount);
+                    return messageService.get(MessageKey.EMAIL_PASSWORD_RESET_SUCCESS);
+                }
+        );
     }
 
     public void reload() {
@@ -186,15 +193,18 @@ public final class EmailAuthService {
                 () -> dataManager.getAccountRepository().findByEmailIgnoreCase(email),
                 dataManager.getExecutorService()
         ).thenCompose(existing -> {
-            if (existing.isPresent()) return completed(MessageKey.EMAIL_ALREADY_IN_USE);
-            boolean hasEmail = account.getEmail() != null && !account.getEmail().isBlank();
-            BindingRequest request = new BindingRequest(
-                    account.getEmail(),
-                    email,
-                    hasEmail ? VerificationPurpose.CHANGE_EMAIL : VerificationPurpose.BIND_EMAIL
-            );
-            return sendBindingChallenge(player, request, hasEmail ? MessageKey.EMAIL_CHANGE_SENT : MessageKey.EMAIL_BIND_SENT);
-        });
+                    if (existing.isPresent()) return completed(MessageKey.EMAIL_ALREADY_IN_USE);
+                    boolean hasEmail = account.getEmail() != null && !account.getEmail().isBlank();
+                    BindingRequest request = new BindingRequest(
+                            account.getEmail(),
+                            email,
+                            hasEmail ? VerificationPurpose.CHANGE_EMAIL : VerificationPurpose.BIND_EMAIL
+                    );
+                    return sendBindingChallenge(player, request,
+                            hasEmail ? MessageKey.EMAIL_CHANGE_SENT : MessageKey.EMAIL_BIND_SENT
+                    );
+                }
+        );
     }
 
     private CompletableFuture<String> sendBindingChallenge(
@@ -234,7 +244,9 @@ public final class EmailAuthService {
             if (request.purpose() == VerificationPurpose.CHANGE_EMAIL) {
                 return sendBindingChallenge(
                         player,
-                        new BindingRequest(request.currentEmail(), request.targetEmail(), VerificationPurpose.BIND_EMAIL),
+                        new BindingRequest(request.currentEmail(), request.targetEmail(),
+                                VerificationPurpose.BIND_EMAIL
+                        ),
                         MessageKey.EMAIL_CHANGE_NEW_SENT
                 );
             }
@@ -248,14 +260,16 @@ public final class EmailAuthService {
                 ),
                 dataManager.getExecutorService()
         ).thenApply(updated -> {
-            if (!updated) return messageService.get(MessageKey.EMAIL_BIND_FAILED);
-            accountNotificationService.notifyEmailChanged(account);
-            runMainThread(() -> authSessionManager.replaceAccount(
-                    player,
-                    account.withEmail(request.targetEmail())
-            ));
-            return messageService.get(MessageKey.EMAIL_BIND_SUCCESS);
-        });
+                    if (!updated) return messageService.get(MessageKey.EMAIL_BIND_FAILED);
+                    accountNotificationService.notifyEmailChanged(account);
+                    runMainThread(() -> authSessionManager.replaceAccount(
+                                    player,
+                                    account.withEmail(request.targetEmail())
+                    )
+                    );
+                    return messageService.get(MessageKey.EMAIL_BIND_SUCCESS);
+                }
+        );
     }
 
     private CompletableFuture<SendResult> sendChallenge(
@@ -268,9 +282,10 @@ public final class EmailAuthService {
         EmailSettings settings = configManager.getEmailSettings();
         if (!settings.isEnabled()) {
             return CompletableFuture.completedFuture(new SendResult(
-                    messageService.get(MessageKey.EMAIL_SERVICE_UNAVAILABLE),
-                    null
-            ));
+                            messageService.get(MessageKey.EMAIL_SERVICE_UNAVAILABLE),
+                            null
+            )
+            );
         }
         long cooldownSeconds = verificationCodeService.remainingCooldownSeconds(
                 player.getUniqueId(),
@@ -279,18 +294,20 @@ public final class EmailAuthService {
         );
         if (cooldownSeconds > 0L) {
             return CompletableFuture.completedFuture(new SendResult(
-                    messageService.get(MessageKey.EMAIL_COOLDOWN, cooldownSeconds),
-                    null
-            ));
+                            messageService.get(MessageKey.EMAIL_COOLDOWN, cooldownSeconds),
+                            null
+            )
+            );
         }
 
         SendKey sendKey = new SendKey(player.getUniqueId(), purpose);
         UUID sendId = UUID.randomUUID();
         if (sending.putIfAbsent(sendKey, sendId) != null) {
             return CompletableFuture.completedFuture(new SendResult(
-                    messageService.get(MessageKey.EMAIL_COOLDOWN, 1),
-                    null
-            ));
+                            messageService.get(MessageKey.EMAIL_COOLDOWN, 1),
+                            null
+            )
+            );
         }
         VerificationCodeService.Challenge challenge = verificationCodeService.createChallenge(
                 player.getUniqueId(),
@@ -307,23 +324,26 @@ public final class EmailAuthService {
                 "mythiclogin/" + purpose.name().toLowerCase(Locale.ROOT) + "/" + sendId
         );
         runMainThread(() -> messageService.send(player, MessageKey.EMAIL_SENDING));
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                emailGateway.send(email);
-                synchronized (bindings) {
-                    if (!verificationCodeService.activate(challenge)) {
-                        return new SendResult(messageService.get(MessageKey.EMAIL_CODE_EXPIRED), null);
+        return CompletableFuture.supplyAsync(
+                () -> {
+                    try {
+                        emailGateway.send(email);
+                        synchronized (bindings) {
+                            if (!verificationCodeService.activate(challenge)) {
+                                return new SendResult(messageService.get(MessageKey.EMAIL_CODE_EXPIRED), null);
+                            }
+                            onActivated.accept(challenge);
+                        }
+                        return new SendResult(messageService.get(successMessage), challenge);
+                    } catch (EmailDeliveryException exception) {
+                        pluginLogger.warning("Failed to send a verification email: " + exception.getMessage());
+                        return new SendResult(messageService.get(MessageKey.EMAIL_SEND_FAILED), null);
+                    } finally {
+                        sending.remove(sendKey, sendId);
                     }
-                    onActivated.accept(challenge);
-                }
-                return new SendResult(messageService.get(successMessage), challenge);
-            } catch (EmailDeliveryException exception) {
-                pluginLogger.warning("Failed to send a verification email: " + exception.getMessage());
-                return new SendResult(messageService.get(MessageKey.EMAIL_SEND_FAILED), null);
-            } finally {
-                sending.remove(sendKey, sendId);
-            }
-        }, dataManager.getExecutorService());
+                },
+                dataManager.getExecutorService()
+        );
     }
 
     private String verificationFailure(VerificationCodeService.VerificationStatus status) {

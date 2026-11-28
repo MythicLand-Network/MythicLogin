@@ -167,11 +167,14 @@ class EmailAuthServiceTest {
             AtomicReference<VerificationEmail> deliveredEmail = new AtomicReference<>();
             AccountNotificationService notificationService = mock(AccountNotificationService.class);
             EmailAuthService service = emailAuthService(
-                    configManager, dataManager, sessionManager, deliveredEmail, new PasswordService(), notificationService
+                    configManager, dataManager, sessionManager, deliveredEmail, new PasswordService(),
+                    notificationService
             );
             MessageService messages = new MessageService();
 
-            assertEquals(messages.get(MessageKey.EMAIL_CHANGE_SENT), service.requestBinding(player, "new@example.com").join());
+            assertEquals(messages.get(MessageKey.EMAIL_CHANGE_SENT),
+                    service.requestBinding(player, "new@example.com").join()
+            );
             VerificationEmail oldEmail = deliveredEmail.get();
             assertEquals("old@example.com", oldEmail.recipient());
             assertEquals(VerificationPurpose.CHANGE_EMAIL, oldEmail.purpose());
@@ -179,7 +182,9 @@ class EmailAuthServiceTest {
             assertEquals(oldEmail, deliveredEmail.get());
             verify(repository, never()).updateEmailIfAvailable(anyString(), anyString(), anyString());
 
-            assertEquals(messages.get(MessageKey.EMAIL_CHANGE_NEW_SENT), service.verifyBinding(player, oldEmail.code()).join());
+            assertEquals(messages.get(MessageKey.EMAIL_CHANGE_NEW_SENT),
+                    service.verifyBinding(player, oldEmail.code()).join()
+            );
             VerificationEmail newEmail = deliveredEmail.get();
             assertEquals("new@example.com", newEmail.recipient());
             assertEquals(VerificationPurpose.BIND_EMAIL, newEmail.purpose());
@@ -190,15 +195,21 @@ class EmailAuthServiceTest {
 
             if (clearBeforeCompletion) {
                 service.clear();
-                assertEquals(messages.get(MessageKey.EMAIL_CODE_MISSING), service.verifyBinding(player, newEmail.code()).join());
+                assertEquals(messages.get(MessageKey.EMAIL_CODE_MISSING),
+                        service.verifyBinding(player, newEmail.code()).join()
+                );
                 verify(repository, never()).updateEmailIfAvailable(anyString(), anyString(), anyString());
                 assertEquals("old@example.com", sessionManager.getSession(player).getAccount().getEmail());
             } else {
-                assertEquals(messages.get(MessageKey.EMAIL_BIND_SUCCESS), service.verifyBinding(player, newEmail.code()).join());
+                assertEquals(messages.get(MessageKey.EMAIL_BIND_SUCCESS),
+                        service.verifyBinding(player, newEmail.code()).join()
+                );
                 verify(repository).updateEmailIfAvailable("player", "old@example.com", "new@example.com");
                 verify(notificationService).notifyEmailChanged(account);
                 assertEquals("new@example.com", sessionManager.getSession(player).getAccount().getEmail());
-                assertEquals(messages.get(MessageKey.EMAIL_CODE_MISSING), service.verifyBinding(player, newEmail.code()).join());
+                assertEquals(messages.get(MessageKey.EMAIL_CODE_MISSING),
+                        service.verifyBinding(player, newEmail.code()).join()
+                );
             }
         } finally {
             executorService.shutdownNow();

@@ -9,7 +9,12 @@ public final class ProxyCommandSettings {
     private final List<String> whitelist;
     private final List<String> blacklist;
 
-    public ProxyCommandSettings(boolean enabled, CommandAccessMode mode, List<String> whitelist, List<String> blacklist) {
+    public ProxyCommandSettings(
+            boolean enabled,
+            CommandAccessMode mode,
+            List<String> whitelist,
+            List<String> blacklist
+    ) {
         this.enabled = enabled;
         this.mode = mode;
         this.whitelist = whitelist;

@@ -19,7 +19,9 @@ class ProxyPreLoginListenerTest {
     void shouldDenyPreLoginWhenPlayerNameOnlyMatchesIgnoringCase() {
         IProxyRestrictionManager proxyRestrictionManager = mock(IProxyRestrictionManager.class);
         InboundConnection connection = mock(InboundConnection.class);
-        when(proxyRestrictionManager.findCaseMismatchKickMessage("shanguanling")).thenReturn(Optional.of("\u00A7cuse ShanguanLinG"));
+        when(proxyRestrictionManager.findCaseMismatchKickMessage("shanguanling")).thenReturn(
+                Optional.of("\u00A7cuse ShanguanLinG")
+        );
 
         ProxyPreLoginListener listener = new ProxyPreLoginListener(proxyRestrictionManager);
         PreLoginEvent event = new PreLoginEvent(connection, "shanguanling");
@@ -28,7 +30,8 @@ class ProxyPreLoginListenerTest {
 
         assertFalse(event.getResult().isAllowed());
         assertTrue(event.getResult().getReasonComponent().isPresent());
-        String reason = PlainTextComponentSerializer.plainText().serialize(event.getResult().getReasonComponent().get());
+        String reason =
+                PlainTextComponentSerializer.plainText().serialize(event.getResult().getReasonComponent().get());
         assertTrue(reason.contains("use ShanguanLinG"));
     }
 }

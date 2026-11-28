@@ -12,9 +12,9 @@ class CommandListMatcherTest {
     @Test
     void shouldAllowOnlyWhitelistedCommands() {
         CommandListMatcher matcher = new CommandListMatcher(
-            CommandAccessMode.WHITELIST,
-            Arrays.asList("/login", "register"),
-            Arrays.asList("/server")
+                CommandAccessMode.WHITELIST,
+                Arrays.asList("/login", "register"),
+                Arrays.asList("/server")
         );
 
         assertFalse(matcher.shouldBlock("/login"));
@@ -26,9 +26,9 @@ class CommandListMatcherTest {
     @Test
     void shouldBlockOnlyBlacklistedCommands() {
         CommandListMatcher matcher = new CommandListMatcher(
-            CommandAccessMode.BLACKLIST,
-            Arrays.asList("/login"),
-            Arrays.asList("server", "/send", "/glist")
+                CommandAccessMode.BLACKLIST,
+                Arrays.asList("/login"),
+                Arrays.asList("server", "/send", "/glist")
         );
 
         assertTrue(matcher.shouldBlock("/server"));

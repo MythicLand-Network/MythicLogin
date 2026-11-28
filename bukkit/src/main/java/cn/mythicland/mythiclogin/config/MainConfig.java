@@ -89,7 +89,9 @@ public final class MainConfig extends AbstractYamlConfiguration {
                         true
                 ),
                 DisplaySettings.defaults(),
-                new PremiumSettings(config.getBoolean("premium.enabled", false), config.getString("premium.shared-secret", "")),
+                new PremiumSettings(config.getBoolean("premium.enabled", false),
+                        config.getString("premium.shared-secret", "")
+                ),
                 config.getBoolean("security.allow-chinese-registration", false),
                 config.getBoolean("security.allow-chinese-login", false)
         );

@@ -18,7 +18,9 @@ import cn.mythicland.mythiclogin.service.StartupGateService;
 import cn.mythicland.mythiclogin.service.VerificationCodeService;
 import cn.mythicland.mythiclogin.util.PluginLogger;
 import com.comphenix.protocol.ProtocolLibrary;
+
 import java.util.function.Consumer;
+
 import org.bukkit.Bukkit;
 
 final class LoaderBootstrap {
@@ -35,16 +37,16 @@ final class LoaderBootstrap {
     private final ProtocolGatekeeper protocolGatekeeper;
 
     private LoaderBootstrap(
-        MythicLogin plugin,
-        ComponentContainer components,
-        PluginLogger pluginLogger,
-        ConfigManager configManager,
-        DataManager dataManager,
-        MessageService messageService,
-        StartupGateService startupGateService,
-        AuthService authService,
-        EmailAuthService emailAuthService,
-        ProtocolGatekeeper protocolGatekeeper
+            MythicLogin plugin,
+            ComponentContainer components,
+            PluginLogger pluginLogger,
+            ConfigManager configManager,
+            DataManager dataManager,
+            MessageService messageService,
+            StartupGateService startupGateService,
+            AuthService authService,
+            EmailAuthService emailAuthService,
+            ProtocolGatekeeper protocolGatekeeper
     ) {
         this.plugin = plugin;
         this.components = components;

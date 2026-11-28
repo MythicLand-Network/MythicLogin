@@ -58,30 +58,41 @@ public final class PremiumBridge implements PluginMessageListener {
 
     public void sendAuthState(Player player, boolean authenticated) {
         player.sendPluginMessage(plugin, AuthStateChannel.CHANNEL,
-                new byte[]{authenticated ? AuthStateChannel.AUTHENTICATED : AuthStateChannel.UNAUTHENTICATED});
+                new byte[]{authenticated ? AuthStateChannel.AUTHENTICATED : AuthStateChannel.UNAUTHENTICATED}
+        );
     }
 
     public void bind(Player player) {
-        failBinding(player, configManager.getSettings().premium().enabled()
-                ? "请通过代理连接服务器后申请绑定。" : "服务器未开启正版免登录。");
+        failBinding(
+                player,
+                configManager.getSettings().premium().enabled()
+                        ? "请通过代理连接服务器后申请绑定。" : "服务器未开启正版免登录。"
+        );
     }
 
     public void unbind(Player player) {
-        displays.showPremiumUnbindFailureTitle(player, configManager.getSettings().premium().enabled()
-                ? "请通过代理连接服务器后取消绑定。" : "服务器未开启正版免登录。");
+        displays.showPremiumUnbindFailureTitle(
+                player,
+                configManager.getSettings().premium().enabled()
+                        ? "请通过代理连接服务器后取消绑定。" : "服务器未开启正版免登录。"
+        );
     }
 
     private void verifyUnbinding(Player player, PremiumMessage proof) {
         AuthSessionManager.SessionContext session = sessions.getSession(player);
-        if (!sessions.isAuthenticated(player) || session.getAccount() == null || session.getAccount().getPremiumUuid() == null) {
+        if (!sessions.isAuthenticated(player) || session.getAccount() == null ||
+                session.getAccount().getPremiumUuid() == null) {
             displays.showPremiumUnbindFailureTitle(player, "请先通过正版认证登录账号。");
             return;
         }
         int length = Integer.parseInt(proof.detail());
         var restrictions = configManager.getSettings().restrictions();
         if (length < restrictions.getMinPasswordLength() || length > restrictions.getMaxPasswordLength()) {
-            displays.showPremiumUnbindFailureTitle(player, "密码长度必须为 " + restrictions.getMinPasswordLength()
-                    + " 到 " + restrictions.getMaxPasswordLength() + " 位。");
+            displays.showPremiumUnbindFailureTitle(
+                    player,
+                    "密码长度必须为 " + restrictions.getMinPasswordLength()
+                            + " 到 " + restrictions.getMaxPasswordLength() + " 位。"
+            );
             return;
         }
         if (bindings.contains(player.getUniqueId())) {
@@ -89,18 +100,22 @@ public final class PremiumBridge implements PluginMessageListener {
             return;
         }
         request(player, PremiumMessage.Type.UNBIND_REQUEST, proof).whenComplete((response, failure) -> {
-            if (!player.isOnline()) return;
-            if (failure != null) {
-                displays.showPremiumUnbindFailureTitle(player, "无法取消正版绑定, 请稍后重试。");
-            } else if (response.type() == PremiumMessage.Type.UNBOUND) {
-                Account account = session.getAccount();
-                sessions.replaceAccount(player, account.withPremiumUuid(null).withPassword(response.detail())
-                        .withLoginMeta(account.getIp(), account.getLastLogin(), false));
-                displays.showPremiumUnboundTitle(player);
-            } else {
-                displays.showPremiumUnbindFailureTitle(player, response.detail());
-            }
-        });
+                    if (!player.isOnline()) return;
+                    if (failure != null) {
+                        displays.showPremiumUnbindFailureTitle(player, "无法取消正版绑定, 请稍后重试。");
+                    } else if (response.type() == PremiumMessage.Type.UNBOUND) {
+                        Account account = session.getAccount();
+                        sessions.replaceAccount(
+                                player,
+                                account.withPremiumUuid(null).withPassword(response.detail())
+                                        .withLoginMeta(account.getIp(), account.getLastLogin(), false)
+                        );
+                        displays.showPremiumUnboundTitle(player);
+                    } else {
+                        displays.showPremiumUnbindFailureTitle(player, response.detail());
+                    }
+                }
+        );
     }
 
     private void verifyBinding(Player player, PremiumMessage proof) {
@@ -113,42 +128,58 @@ public final class PremiumBridge implements PluginMessageListener {
             return;
         }
         request(player, PremiumMessage.Type.BIND_REQUEST, proof).whenComplete((response, failure) -> {
-            if (!player.isOnline()) return;
-            if (failure != null) {
-                failBinding(player, "无法申请正版绑定, 请稍后重试。");
-            } else if (response.type() == PremiumMessage.Type.BIND_ACCEPTED) {
-                displays.showPremiumReconnectTitle(player);
-            } else {
-                failBinding(player, response.detail());
-            }
-        });
+                    if (!player.isOnline()) return;
+                    if (failure != null) {
+                        failBinding(player, "无法申请正版绑定, 请稍后重试。");
+                    } else if (response.type() == PremiumMessage.Type.BIND_ACCEPTED) {
+                        displays.showPremiumReconnectTitle(player);
+                    } else {
+                        failBinding(player, response.detail());
+                    }
+                }
+        );
     }
 
     private CompletableFuture<PremiumMessage> request(Player player, PremiumMessage.Type type, PremiumMessage proof) {
         ChallengeRegistry<UUID, Pending> registry = type == PremiumMessage.Type.QUERY ? queries : bindings;
         Pending pending = new Pending(player, type, new CompletableFuture<>());
         registry.remove(player.getUniqueId()).ifPresent(previous -> previous.future.completeExceptionally(
-                new IllegalStateException("Authentication request replaced")));
-        UUID nonce = registry.issue(player.getUniqueId(), proof == null ? UUID.randomUUID() : proof.nonce(), pending, Duration.ofSeconds(6));
+                        new IllegalStateException("Authentication request replaced")
+        )
+        );
+        UUID nonce = registry.issue(player.getUniqueId(), proof == null ? UUID.randomUUID() : proof.nonce(), pending,
+                Duration.ofSeconds(6)
+        );
         PremiumMessage request = new PremiumMessage(type, nonce, player.getName(), player.getUniqueId(), null,
-                false, proof == null ? 0 : proof.registerDate(), proof == null ? "" : proof.detail());
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (player.isOnline() && registry.contains(player.getUniqueId())) {
-                player.sendPluginMessage(plugin, PremiumProtocol.CHANNEL,
-                        PremiumProtocol.encode(request, configManager.getSettings().premium()));
-            }
-        }, 1L);
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            registry.consume(player.getUniqueId(), nonce);
-            pending.future.completeExceptionally(new IllegalStateException("Authentication request timed out"));
-        }, 100L);
+                false, proof == null ? 0 : proof.registerDate(), proof == null ? "" : proof.detail()
+        );
+        Bukkit.getScheduler().runTaskLater(
+                plugin,
+                () -> {
+                    if (player.isOnline() && registry.contains(player.getUniqueId())) {
+                        player.sendPluginMessage(plugin, PremiumProtocol.CHANNEL,
+                                PremiumProtocol.encode(request, configManager.getSettings().premium())
+                        );
+                    }
+                },
+                1L
+        );
+        Bukkit.getScheduler().runTaskLater(
+                plugin,
+                () -> {
+                    registry.consume(player.getUniqueId(), nonce);
+                    pending.future.completeExceptionally(new IllegalStateException("Authentication request timed out"));
+                },
+                100L
+        );
         return pending.future;
     }
 
     @Override
     public void onPluginMessageReceived(String channel, Player player, byte[] bytes) {
         if (AuthStateChannel.CHANNEL.equals(channel)) {
-            if (bytes.length == 1 && bytes[0] == AuthStateChannel.QUERY) sendAuthState(player, sessions.isAuthenticated(player));
+            if (bytes.length == 1 && bytes[0] == AuthStateChannel.QUERY)
+                sendAuthState(player, sessions.isAuthenticated(player));
             return;
         }
         if (!PremiumProtocol.CHANNEL.equals(channel) || !configManager.getSettings().premium().enabled()) return;
@@ -178,16 +209,22 @@ public final class PremiumBridge implements PluginMessageListener {
                 failBinding(player, response.detail());
                 return;
             }
-            boolean unbinding = response.type() == PremiumMessage.Type.UNBOUND || response.type() == PremiumMessage.Type.UNBIND_REJECTED;
-            boolean binding = unbinding || response.type() == PremiumMessage.Type.BIND_ACCEPTED || response.type() == PremiumMessage.Type.BIND_REJECTED;
+            boolean unbinding = response.type() == PremiumMessage.Type.UNBOUND ||
+                    response.type() == PremiumMessage.Type.UNBIND_REJECTED;
+            boolean binding = unbinding || response.type() == PremiumMessage.Type.BIND_ACCEPTED ||
+                    response.type() == PremiumMessage.Type.BIND_REJECTED;
             ChallengeRegistry<UUID, Pending> registry = binding ? bindings : queries;
             Pending pending = registry.consume(player.getUniqueId(), response.nonce()).orElseThrow();
-            PremiumMessage.Type expected = unbinding ? PremiumMessage.Type.UNBIND_REQUEST : PremiumMessage.Type.BIND_REQUEST;
+            PremiumMessage.Type expected =
+                    unbinding ? PremiumMessage.Type.UNBIND_REQUEST : PremiumMessage.Type.BIND_REQUEST;
             if (pending.player != player || (binding && pending.type != expected)
                     || (!binding && response.type() != PremiumMessage.Type.OFFLINE
-                    && response.type() != PremiumMessage.Type.NEW_ACCOUNT && response.type() != PremiumMessage.Type.AUTO_LOGIN
+                    && response.type() != PremiumMessage.Type.NEW_ACCOUNT &&
+                    response.type() != PremiumMessage.Type.AUTO_LOGIN
                     && response.type() != PremiumMessage.Type.BOUND)) {
-                pending.future.completeExceptionally(new IllegalArgumentException("Unexpected authentication response"));
+                pending.future.completeExceptionally(
+                        new IllegalArgumentException("Unexpected authentication response")
+                );
                 throw new IllegalArgumentException("Unexpected authentication response");
             }
             pending.future.complete(response);
@@ -199,15 +236,23 @@ public final class PremiumBridge implements PluginMessageListener {
 
     public void clear(Player player) {
         queries.remove(player.getUniqueId()).ifPresent(pending -> pending.future.completeExceptionally(
-                new IllegalStateException("Player disconnected")));
+                        new IllegalStateException("Player disconnected")
+        )
+        );
         bindings.remove(player.getUniqueId()).ifPresent(pending -> pending.future.completeExceptionally(
-                new IllegalStateException("Player disconnected")));
+                        new IllegalStateException("Player disconnected")
+        )
+        );
     }
 
     private void failBinding(Player player, String reason) {
         displays.showPremiumFailureTitle(player, reason);
     }
 
-    private record Pending(Player player, PremiumMessage.Type type, CompletableFuture<PremiumMessage> future) {
+    private record Pending(
+            Player player,
+            PremiumMessage.Type type,
+            CompletableFuture<PremiumMessage> future
+    ) {
     }
 }

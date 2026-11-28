@@ -17,11 +17,32 @@ public final class Account {
     private final boolean logged;
     private final UUID premiumUuid;
 
-    public Account(String username, String realName, String password, String ip, long lastLogin, long registerDate, String registerIp, boolean hasSession, boolean logged) {
+    public Account(
+            String username,
+            String realName,
+            String password,
+            String ip,
+            long lastLogin,
+            long registerDate,
+            String registerIp,
+            boolean hasSession,
+            boolean logged
+    ) {
         this(username, realName, password, ip, lastLogin, registerDate, registerIp, null, hasSession, logged);
     }
 
-    public Account(String username, String realName, String password, String ip, long lastLogin, long registerDate, String registerIp, String email, boolean hasSession, boolean logged) {
+    public Account(
+            String username,
+            String realName,
+            String password,
+            String ip,
+            long lastLogin,
+            long registerDate,
+            String registerIp,
+            String email,
+            boolean hasSession,
+            boolean logged
+    ) {
         this.username = username;
         this.realName = realName;
         this.password = password;
@@ -35,11 +56,23 @@ public final class Account {
         this.premiumUuid = null;
     }
 
-    public static Account registered(String playerName, String passwordHash, String ip, long now) {
-        return new Account(playerName.toLowerCase(Locale.ROOT), playerName, passwordHash, ip, now, now, ip, false, false);
+    public static Account registered(
+            String playerName,
+            String passwordHash,
+            String ip,
+            long now
+    ) {
+        return new Account(playerName.toLowerCase(Locale.ROOT), playerName, passwordHash, ip, now, now, ip, false,
+                false
+        );
     }
 
-    public static Account premium(String playerName, UUID uuid, String ip, long now) {
+    public static Account premium(
+            String playerName,
+            UUID uuid,
+            String ip,
+            long now
+    ) {
         return new Account(playerName.toLowerCase(Locale.ROOT), playerName, "!", ip, now, now, ip, false, false)
                 .withPremiumUuid(uuid);
     }
@@ -107,22 +140,30 @@ public final class Account {
     }
 
     public Account withPassword(String newPassword) {
-        return new Account(username, realName, newPassword, ip, lastLogin, registerDate, registerIp, email, hasSession, logged)
+        return new Account(username, realName, newPassword, ip, lastLogin, registerDate, registerIp, email, hasSession,
+                logged
+        )
                 .withPremiumUuid(premiumUuid);
     }
 
     public Account withLoginMeta(String newIp, long newLastLogin, boolean session) {
-        return new Account(username, realName, password, newIp, newLastLogin, registerDate, registerIp, email, session, logged)
+        return new Account(username, realName, password, newIp, newLastLogin, registerDate, registerIp, email, session,
+                logged
+        )
                 .withPremiumUuid(premiumUuid);
     }
 
     public Account withLoggedState(boolean newLoggedState) {
-        return new Account(username, realName, password, ip, lastLogin, registerDate, registerIp, email, hasSession, newLoggedState)
+        return new Account(username, realName, password, ip, lastLogin, registerDate, registerIp, email, hasSession,
+                newLoggedState
+        )
                 .withPremiumUuid(premiumUuid);
     }
 
     public Account withEmail(String newEmail) {
-        return new Account(username, realName, password, ip, lastLogin, registerDate, registerIp, newEmail, hasSession, logged)
+        return new Account(username, realName, password, ip, lastLogin, registerDate, registerIp, newEmail, hasSession,
+                logged
+        )
                 .withPremiumUuid(premiumUuid);
     }
 }

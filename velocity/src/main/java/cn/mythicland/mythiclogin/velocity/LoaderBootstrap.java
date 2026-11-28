@@ -28,12 +28,12 @@ final class LoaderBootstrap {
     private final IProxyRestrictionManager proxyRestrictionManager;
 
     private LoaderBootstrap(
-        ComponentContainer components,
-        PluginLogger pluginLogger,
-        ProxyConfig proxyConfig,
-        ProxyDataManager dataManager,
-        MessageService messageService,
-        IProxyRestrictionManager proxyRestrictionManager
+            ComponentContainer components,
+            PluginLogger pluginLogger,
+            ProxyConfig proxyConfig,
+            ProxyDataManager dataManager,
+            MessageService messageService,
+            IProxyRestrictionManager proxyRestrictionManager
     ) {
         this.components = components;
         this.pluginLogger = pluginLogger;

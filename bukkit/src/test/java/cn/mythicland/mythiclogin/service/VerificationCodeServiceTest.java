@@ -41,11 +41,14 @@ class VerificationCodeServiceTest {
         assertTrue(service.activate(challenge));
 
         assertTrue(service.hasPending(playerId, VerificationPurpose.BIND_EMAIL));
-        assertEquals(60L, service.remainingCooldownSeconds(
-                playerId,
-                VerificationPurpose.BIND_EMAIL,
-                settings.resendCooldownSeconds()
-        ));
+        assertEquals(
+                60L,
+                service.remainingCooldownSeconds(
+                        playerId,
+                        VerificationPurpose.BIND_EMAIL,
+                        settings.resendCooldownSeconds()
+                )
+        );
         assertEquals(
                 VerificationCodeService.VerificationStatus.MISSING,
                 service.verify(playerId, VerificationPurpose.RESET_PASSWORD, challenge.code()).status()
