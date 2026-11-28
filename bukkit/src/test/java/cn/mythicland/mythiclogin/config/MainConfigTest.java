@@ -12,10 +12,31 @@ import java.util.Arrays;
 import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertIterableEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 class MainConfigTest {
+
+    @Test
+    void chineseRegistrationAndLoginDefaultToDisabledAndCanBeConfiguredIndependently(@TempDir Path tempDir) {
+        YamlConfiguration yaml = new YamlConfiguration();
+        PluginSettings defaults = MainConfig.parse(yaml, tempDir);
+        assertFalse(defaults.allowChineseRegistration());
+        assertFalse(defaults.allowChineseLogin());
+
+        yaml.set("security.allow-chinese-login", true);
+        PluginSettings loginOnly = MainConfig.parse(yaml, tempDir);
+        assertFalse(loginOnly.allowChineseRegistration());
+        assertTrue(loginOnly.allowChineseLogin());
+
+        yaml.set("security.allow-chinese-registration", true);
+        yaml.set("security.allow-chinese-login", false);
+        PluginSettings registrationOnly = MainConfig.parse(yaml, tempDir);
+        assertTrue(registrationOnly.allowChineseRegistration());
+        assertFalse(registrationOnly.allowChineseLogin());
+    }
 
     @Test
     void shouldPersistGeneratedSecretForNewAndExistingConfigurations(@TempDir Path tempDir) throws Exception {

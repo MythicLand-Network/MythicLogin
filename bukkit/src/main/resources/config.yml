@@ -10,6 +10,8 @@ database:
   sqlite:
     file: data/mythiclogin.db
 security:
+  allow-chinese-registration: false
+  allow-chinese-login: false
   session-enabled: true
   session-timeout-minutes: 5
   min-password-length: 4

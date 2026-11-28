@@ -2,6 +2,7 @@ package cn.mythicland.mythiclogin.service;
 
 import cn.mythicland.framework.moderation.NameModeration;
 import cn.mythicland.framework.moderation.NameModeration.Verdict;
+import cn.mythicland.mythiclogin.common.premium.PremiumSettings;
 import cn.mythicland.mythiclogin.config.key.MessageKey;
 import cn.mythicland.mythiclogin.config.model.PluginSettings;
 import cn.mythicland.mythiclogin.config.model.RestrictionSettings;
@@ -23,6 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.InetSocketAddress;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -50,6 +52,7 @@ class AuthServiceRegistrationNameTest {
     private final DataManager dataManager = mock(DataManager.class);
     private final AuthSessionManager sessions = new AuthSessionManager();
     private final ConfigManager configManager = mock(ConfigManager.class);
+    private final PluginSettings settings = mock(PluginSettings.class);
     private final AuthService authService = new AuthService(
             this.plugin,
             null,
@@ -69,16 +72,16 @@ class AuthServiceRegistrationNameTest {
         RestrictionSettings restrictions = mock(RestrictionSettings.class);
         when(restrictions.getMinPasswordLength()).thenReturn(4);
         when(restrictions.getMaxPasswordLength()).thenReturn(26);
-        PluginSettings settings = mock(PluginSettings.class);
-        when(settings.restrictions()).thenReturn(restrictions);
-        when(settings.session()).thenReturn(new SessionSettings(true, 5));
-        when(this.configManager.getSettings()).thenReturn(settings);
+        when(this.settings.restrictions()).thenReturn(restrictions);
+        when(this.settings.session()).thenReturn(new SessionSettings(true, 5));
+        when(this.configManager.getSettings()).thenReturn(this.settings);
         when(this.configManager.nameModeration()).thenReturn(NameModeration.DISABLED);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"Alice_中文1", "測試", "𠮷〇", "0123456789"})
     void allowedNameReachesAccountCreation(String name) {
+        when(this.settings.allowChineseRegistration()).thenReturn(true);
         AccountRepository repository = mock(AccountRepository.class);
         when(this.dataManager.getAccountRepository()).thenReturn(repository);
         this.runDatabaseTasksInline();
@@ -97,6 +100,7 @@ class AuthServiceRegistrationNameTest {
     @ParameterizedTest
     @ValueSource(strings = {"Legacy.", "いい", " 旧用户 ", "旧用户、", " Legacy"})
     void existingAccountCanLogInWithNameDisallowedForNewRegistrations(String name) {
+        when(this.settings.allowChineseLogin()).thenReturn(true);
         Player player = this.player(name);
         when(player.isOnline()).thenReturn(true);
         Account account = new Account(
@@ -119,6 +123,59 @@ class AuthServiceRegistrationNameTest {
             assertEquals(this.authService.loginSuccessMessage(account), this.authService.login(player, PASSWORD).join());
             assertTrue(this.authService.isAuthenticated(player));
             verify(this.configManager, never()).nameModeration();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Alice_中文1", "測試", "𠮷〇"})
+    void chineseRegistrationIsRejectedByDefaultBeforeDatabaseAccess(String name) {
+        assertEquals(this.messages.get(MessageKey.AUTH_CHINESE_REGISTRATION_DISABLED), this.register(name));
+        verifyNoInteractions(this.dataManager);
+    }
+
+    @Test
+    void asciiRegistrationRemainsAllowedByDefault() {
+        AccountRepository repository = mock(AccountRepository.class);
+        when(this.dataManager.getAccountRepository()).thenReturn(repository);
+        this.runDatabaseTasksInline();
+
+        this.register("Alice_123");
+        verify(repository).create(any());
+    }
+
+    @Test
+    void chineseLoginIsRejectedByDefaultBeforePasswordVerification() {
+        Player player = this.player("旧用户");
+        assertEquals(
+                this.messages.get(MessageKey.AUTH_CHINESE_LOGIN_DISABLED),
+                this.authService.login(player, PASSWORD).join()
+        );
+        assertFalse(this.authService.isAuthenticated(player));
+        verifyNoInteractions(this.dataManager);
+    }
+
+    @Test
+    void chineseSessionCannotAutoLoginWhenDisabled() {
+        Player player = this.player("旧用户");
+        when(player.isOnline()).thenReturn(true);
+        when(player.getAddress()).thenReturn(new InetSocketAddress("127.0.0.1", 10000));
+        Account account = Account.registered("旧用户", "hash", "127.0.0.1", System.currentTimeMillis())
+                .withLoginMeta("127.0.0.1", System.currentTimeMillis(), true);
+        AccountRepository repository = mock(AccountRepository.class);
+        when(repository.findByExactPlayerName("旧用户")).thenReturn(Optional.of(account));
+        when(this.dataManager.getAccountRepository()).thenReturn(repository);
+        this.runDatabaseTasksInline();
+        when(this.settings.premium()).thenReturn(PremiumSettings.disabled());
+        BukkitScheduler scheduler = mock(BukkitScheduler.class);
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(1).run();
+            return null;
+        }).when(scheduler).runTask(eq(this.plugin), any(Runnable.class));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            this.authService.handleJoin(player);
+            verify(player).kickPlayer(this.messages.get(MessageKey.AUTH_CHINESE_LOGIN_DISABLED));
+            assertFalse(this.authService.isAuthenticated(player));
         }
     }
 

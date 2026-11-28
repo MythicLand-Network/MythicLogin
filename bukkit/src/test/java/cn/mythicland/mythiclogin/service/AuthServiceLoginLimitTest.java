@@ -1,6 +1,7 @@
 package cn.mythicland.mythiclogin.service;
 
 import cn.mythicland.mythiclogin.config.key.MessageKey;
+import cn.mythicland.mythiclogin.config.model.PluginSettings;
 import cn.mythicland.mythiclogin.domain.account.Account;
 import cn.mythicland.mythiclogin.manager.ConfigManager;
 import cn.mythicland.mythiclogin.manager.DataManager;
@@ -33,6 +34,7 @@ class AuthServiceLoginLimitTest {
         doAnswer(invocation -> { tasks.add(invocation.getArgument(0)); return null; }).when(executor).execute(any());
         when(data.getExecutorService()).thenReturn(executor);
         Player player = mock(Player.class);
+        when(player.getName()).thenReturn("Player");
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.getAddress()).thenReturn(new InetSocketAddress("127.0.0.1", 25565));
         AuthSessionManager sessions = new AuthSessionManager();
@@ -41,7 +43,9 @@ class AuthServiceLoginLimitTest {
         PasswordService passwords = mock(PasswordService.class);
         MessageService messages = new MessageService();
         JavaPlugin plugin = mock(JavaPlugin.class);
-        AuthService service = new AuthService(plugin, mock(PluginLogger.class), mock(ConfigManager.class), data,
+        ConfigManager config = mock(ConfigManager.class);
+        when(config.getSettings()).thenReturn(mock(PluginSettings.class));
+        AuthService service = new AuthService(plugin, mock(PluginLogger.class), config, data,
                 messages, passwords, mock(DisplayService.class), sessions, mock(RestrictionService.class),
                 mock(AccountNotificationService.class), mock(PremiumBridge.class));
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {

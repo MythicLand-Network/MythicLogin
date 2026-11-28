@@ -188,6 +188,7 @@ public final class AuthService {
             return;
         }
         Account account = result.account;
+        if (this.rejectChineseLogin(player)) return;
         Account logged = account.withLoginMeta(address(player), System.currentTimeMillis(), false)
                 .withLoggedState(true);
         authSessionManager.authenticate(player, logged);
@@ -225,6 +226,7 @@ public final class AuthService {
         }
 
         Account account = accountOptional.get();
+        if (this.rejectChineseLogin(player)) return;
         if (shouldAutoLogin(account, player)) {
             authSessionManager.authenticate(player, account);
             premiumBridge.sendAuthState(player, true);
@@ -297,6 +299,9 @@ public final class AuthService {
         String playerName = player.getName();
         if (!REGISTRATION_NAME.matcher(playerName).matches()) {
             return CompletableFuture.completedFuture(messageService.get(MessageKey.AUTH_REGISTER_NAME_INVALID));
+        }
+        if (!this.configManager.getSettings().allowChineseRegistration() && this.containsChinese(playerName)) {
+            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_CHINESE_REGISTRATION_DISABLED));
         }
         if (!this.registrations.add(context)) {
             return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_REGISTER_PENDING));
@@ -375,6 +380,9 @@ public final class AuthService {
     }
 
     public CompletableFuture<String> login(Player player, String password) {
+        if (!this.configManager.getSettings().allowChineseLogin() && this.containsChinese(player.getName())) {
+            return CompletableFuture.completedFuture(this.messageService.get(MessageKey.AUTH_CHINESE_LOGIN_DISABLED));
+        }
         AuthSessionManager.SessionContext context = authSessionManager.getSession(player);
         String availabilityFailure = availabilityFailureMessage(context);
         if (availabilityFailure != null) {
@@ -592,6 +600,7 @@ public final class AuthService {
         if (!player.isOnline()) {
             return;
         }
+        if (previousState == AuthState.PENDING_LOGIN && this.rejectChineseLogin(player)) return;
         long now = System.currentTimeMillis();
         Account updated = account.withLoginMeta(address(player), now, configManager.getSettings().session().isEnabled()).withLoggedState(true);
         authSessionManager.authenticate(player, updated);
@@ -673,6 +682,20 @@ public final class AuthService {
         int length = password.length();
         return length >= configManager.getSettings().restrictions().getMinPasswordLength()
             && length <= configManager.getSettings().restrictions().getMaxPasswordLength();
+    }
+
+    private boolean containsChinese(String name) {
+        return name.codePoints()
+                .anyMatch(codePoint -> Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.HAN);
+    }
+
+    private boolean rejectChineseLogin(Player player) {
+        if (this.configManager.getSettings().allowChineseLogin()
+                || !this.containsChinese(player.getName())) {
+            return false;
+        }
+        player.kickPlayer(this.messageService.get(MessageKey.AUTH_CHINESE_LOGIN_DISABLED));
+        return true;
     }
 
     private void syncAuthenticatedPassword(Player player, String username, String passwordHash) {

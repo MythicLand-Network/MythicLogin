@@ -9,8 +9,20 @@ public record PluginSettings(
         SessionSettings session,
         RestrictionSettings restrictions,
         DisplaySettings display,
-        PremiumSettings premium
+        PremiumSettings premium,
+        boolean allowChineseRegistration,
+        boolean allowChineseLogin
 ) {
+    public PluginSettings(
+            DatabaseSettings database,
+            SessionSettings session,
+            RestrictionSettings restrictions,
+            DisplaySettings display,
+            PremiumSettings premium
+    ) {
+        this(database, session, restrictions, display, premium, false, false);
+    }
+
     public PluginSettings(
             DatabaseSettings database,
             SessionSettings session,

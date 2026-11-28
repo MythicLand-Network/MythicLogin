@@ -11,6 +11,8 @@ public enum MessageKey {
     AUTH_LOGIN_REQUIRED("&c使用 /login <密码> 完成登录。"),
     AUTH_REGISTER_REQUIRED("&c使用 /register <密码> <重复密码> 完成注册"),
     AUTH_REGISTER_NAME_INVALID("&c注册 ID 只能包含汉字、英文字母、数字和下划线 (_)。"),
+    AUTH_CHINESE_REGISTRATION_DISABLED("&c服务器暂不允许使用中文 ID 注册。"),
+    AUTH_CHINESE_LOGIN_DISABLED("&c服务器暂不允许使用中文 ID 登录。"),
     AUTH_PASSWORD_MISMATCH("&c两次输入的密码不一致。"),
     AUTH_PASSWORD_LENGTH("&c密码长度需要在 {0} - {1} 个字符之间。"),
     AUTH_ALREADY_AUTHENTICATED("&c你已经登录过了!"),
