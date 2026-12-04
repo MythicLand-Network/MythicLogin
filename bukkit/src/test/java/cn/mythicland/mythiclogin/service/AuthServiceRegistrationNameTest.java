@@ -91,9 +91,7 @@ class AuthServiceRegistrationNameTest {
     }
 
     @ParameterizedTest
-    @ValueSource(
-            strings = {"Player.", "Player-Name", " Player", "Player\n", "いいさん", "Ａlice", "玩家１", "名🙂", "、", ""}
-    )
+    @ValueSource( strings = {"Player.", "Player-Name", " Player", "Player\n", "いいさん", "Ａlice", "玩家１", "名🙂", "、", ""} )
     void invalidNameIsRejectedBeforeDatabaseAccess(String name) {
         assertEquals(this.messages.get(MessageKey.AUTH_REGISTER_NAME_INVALID), this.register(name));
         verifyNoInteractions(this.dataManager);

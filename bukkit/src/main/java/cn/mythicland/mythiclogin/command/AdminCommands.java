@@ -34,11 +34,7 @@ public final class AdminCommands extends AbstractCommand {
             usages = "/mythiclogin exempt <add|remove|check> <ID>",
             minArguments = 2,
             maxArguments = 2,
-            arguments = @CommandArgument(
-                    index = 0,
-                    source = SuggestionSource.STATIC_VALUES,
-                    values = {"add", "remove", "check"}
-            )
+            arguments = @CommandArgument( index = 0, source = SuggestionSource.STATIC_VALUES, values = {"add", "remove", "check"} )
     )
     private void exempt(CommandContext context) {
         this.commandService.nameExemption(context.sender(), context.argument(0), context.argument(1));

@@ -109,11 +109,7 @@ public final class AuthCommands extends AbstractCommand {
         this.commandService.bindCode(player, context.argument(0));
     }
 
-    @CommandRoute(
-            path = {"forgotpassword"},
-            usages = "/fp [验证码] [新密码] [重复密码]",
-            maxArguments = Integer.MAX_VALUE
-    )
+    @CommandRoute( path = {"forgotpassword"}, usages = "/fp [验证码] [新密码] [重复密码]", maxArguments = Integer.MAX_VALUE )
     private void forgotPassword(CommandContext context) {
         Player player = this.requirePlayer(context);
         if (player == null) return;
